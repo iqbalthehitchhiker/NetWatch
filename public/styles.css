@@ -1734,6 +1734,9 @@ body {
   max-width: 420px;
   display: block;
 }
+.lp-snapshot-svg text[data-snap="srv1"] {
+  opacity: 0.85;
+}
 .lp-snapshot-data {
   padding: 32px;
   display: flex;
