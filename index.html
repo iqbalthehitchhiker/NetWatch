@@ -14,6 +14,9 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/public/styles.css">
 
 </head>
@@ -33,6 +36,9 @@
       <span class="gnav-logo-name">NetWatch</span>
       <span class="gnav-learning-lab" aria-hidden="true">Learning Lab</span>
     </button>
+    
+    <!-- Get started button (row 1 right, landing + guest only) -->
+    <button type="button" class="gnav-cta-btn" id="gnav-getstarted-btn">Get started</button>
 
     <!-- MIDDLE: landing nav links (visible on landing) or sim context (visible in simulation) -->
     <nav class="gnav-landing-nav hidden" id="gnav-landing-nav" aria-label="Landing page sections">
@@ -64,7 +70,6 @@
           <button class="gnav-login-btn" id="gnav-login-btn" onclick="openLandingLogin()" aria-label="Student login">
             Log in
           </button>
-          <button type="button" class="gnav-cta-btn" id="gnav-getstarted-btn">Get started</button>
           <button class="gnav-instructor-login-btn" id="gnav-instructor-login-btn" onclick="openInstructorLogin()" aria-label="Instructor login">
             Instructor login
           </button>
