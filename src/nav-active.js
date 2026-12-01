@@ -193,8 +193,8 @@
 
     // ── Handle "overview" and "start" actions (scroll targets) ────────────────
     const targetId = action === 'overview' ? 'lp-evidence' : 'lp-modes';
-    const target = document.getElementById(targetId);
-    if (!target) return; // Fail silently if target missing
+    const sectionEl = document.getElementById(targetId);
+    if (!sectionEl) return; // Fail silently if target missing
 
     if (isVisible(screenLanding)) {
       // On landing screen, just scroll
