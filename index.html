@@ -35,14 +35,14 @@
     </button>
     
     <!-- Get started button (row 1 right, landing + guest only) -->
-    <button type="button" class="gnav-cta-btn" id="gnav-getstarted-btn">Get started</button>
+    <a class="gnav-cta-btn" id="gnav-getstarted-btn" href="#lp-modes">Get started</a>
 
     <!-- MIDDLE: landing nav links (visible on landing) or sim context (visible in simulation) -->
     <nav class="gnav-landing-nav hidden" id="gnav-landing-nav" aria-label="Landing page sections">
-      <a href="#lp-modes" class="gnav-landing-link">Learn</a>
-      <a href="#lp-modes" class="gnav-landing-link">Practice</a>
+      <span class="gnav-landing-link gnav-landing-link-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">Learn</span>
+      <a href="#lp-modes" class="gnav-landing-link" data-section="lp-modes" onclick="proceedToTeach(); return false;">Practice</a>
       <span class="gnav-landing-link gnav-landing-link-disabled" aria-disabled="true" title="Coming soon">Assessments</span>
-      <a href="#lp-evidence" class="gnav-landing-link">Overview</a>
+      <a href="#lp-evidence" class="gnav-landing-link" data-section="lp-evidence">Overview</a>
     </nav>
     
     <div class="gnav-sim-ctx hidden" id="gnav-sim-ctx" aria-live="polite">
@@ -1145,5 +1145,6 @@
 </div>
 
 <script type="module" src="src/app.js"></script>
+<script type="module" src="src/nav-active.js"></script>
 </body>
 </html>

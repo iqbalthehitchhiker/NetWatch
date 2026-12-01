@@ -697,13 +697,13 @@ body {
   color: var(--text);
 }
 
-/* First link (Learn) gets active underline (visual only for now) */
-#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-landing-link:first-child {
+/* Active tab gets underline (driven by .active class) */
+.gnav-landing-link.active {
   color: var(--text);
   border-bottom-color: var(--accent);
 }
 
-/* Disabled link (Assessments) */
+/* Disabled link (Learn, Assessments) */
 .gnav-landing-link-disabled {
   cursor: not-allowed;
   opacity: 0.5;
@@ -712,11 +712,6 @@ body {
 .gnav-landing-link-disabled:hover {
   color: var(--muted);
   border-bottom-color: transparent;
-}
-
-.gnav-landing-link.active {
-  color: var(--text);
-  border-bottom-color: var(--accent);
 }
 
 /* Sim context group — hidden when not in a simulation */
@@ -860,6 +855,9 @@ body {
   white-space: nowrap;
   height: 32px;
   line-height: 1;
+  text-decoration: none; /* For <a> styling */
+  align-items: center;
+  justify-content: center;
 }
 
 .gnav-cta-btn:hover {
@@ -1204,6 +1202,7 @@ body {
 /* ── SHARED LANDING LAYOUT ── */
 .lp-section { 
   padding: var(--lp-space-xl) var(--lp-pad);
+  scroll-margin-top: 90px; /* Account for sticky two-row navbar on landing */
 }
 .lp-section-inner { 
   max-width: var(--lp-max); 
