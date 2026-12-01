@@ -773,6 +773,25 @@ body {
   border-left: 1px solid var(--border);
 }
 
+/* Landing + logged in: hoist profile to row 1, theme stays row 2 */
+#global-nav:has(#gnav-landing-nav:not(.hidden)):has(#gnav-profile:not(.hidden)) .gnav-right {
+  display: contents;
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)):has(#gnav-profile:not(.hidden)) #gnav-auth-slot {
+  display: contents;
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)):has(#gnav-profile:not(.hidden)) #gnav-profile {
+  grid-area: cta-row;
+  padding: 12px 0;
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)):has(#gnav-profile:not(.hidden)) #theme-toggle-global {
+  grid-area: controls-row;
+  margin-left: auto;
+}
+
 /* Landing: theme button comes first via CSS order */
 #global-nav:has(#gnav-landing-nav:not(.hidden)) .theme-toggle {
   order: -1;
@@ -1010,6 +1029,11 @@ body {
     display: none;
   }
   .gnav-role-badge {
+    display: none;
+  }
+  
+  /* Landing + logged in mobile: hide student meta to prevent row 1 overflow */
+  #global-nav:has(#gnav-landing-nav:not(.hidden)):has(#gnav-profile:not(.hidden)) .gnav-profile-meta {
     display: none;
   }
   
