@@ -514,6 +514,7 @@ function showLessonSelectScreen() {
   document.getElementById('lesson-grid').style.display = '';
   document.getElementById('skill-grid').style.display  = 'none';
   document.getElementById('screen-select').classList.remove('hidden');
+  updateGlobalNav();
 }
 
 /**
@@ -527,6 +528,7 @@ function showSkillSelectScreen() {
   document.getElementById('skill-grid').style.display  = '';
   document.getElementById('lesson-grid').style.display = 'none';
   document.getElementById('screen-select').classList.remove('hidden');
+  updateGlobalNav();
 }
 
 /**
@@ -551,6 +553,7 @@ export function proceedToTeach() {
   document.getElementById('lesson-grid').style.display = 'none';
   document.getElementById('skill-grid').style.display  = '';
   document.getElementById('screen-select').classList.remove('hidden');
+  updateGlobalNav();
 }
 
 /**
@@ -587,11 +590,11 @@ export function goToLanding() {
   document.getElementById('screen-manage-students').classList.add('hidden');
   const lbScreen = document.getElementById('screen-leaderboard');
   if (lbScreen) lbScreen.classList.add('hidden');
-  updateGlobalNav();   // simState null, mode null — nav shows logo+theme only
 
   // Clear the "seen" flag so the landing screen renders fully again
   sessionStorage.removeItem('nw_intro_seen');
   document.getElementById('screen-landing').classList.remove('hidden');
+  updateGlobalNav();   // Update nav state now that landing is visible
 
   // Scroll back to top in case the user had scrolled down
   window.scrollTo(0, 0);
