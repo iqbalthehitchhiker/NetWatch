@@ -33,15 +33,13 @@
       <span class="gnav-logo-name">NetWatch</span>
       <span class="gnav-learning-lab" aria-hidden="true">Learning Lab</span>
     </button>
-    
-    <!-- BETA pill (landing only) -->
-    <span class="gnav-beta-pill" aria-hidden="true">Beta</span>
 
     <!-- MIDDLE: landing nav links (visible on landing) or sim context (visible in simulation) -->
     <nav class="gnav-landing-nav hidden" id="gnav-landing-nav" aria-label="Landing page sections">
-      <a href="#lp-modes" class="gnav-landing-link">Teach</a>
-      <a href="#lp-modes" class="gnav-landing-link">Quiz</a>
-      <a href="#lp-evidence" class="gnav-landing-link">Evidence</a>
+      <a href="#lp-modes" class="gnav-landing-link">Learn</a>
+      <a href="#lp-modes" class="gnav-landing-link">Practice</a>
+      <span class="gnav-landing-link gnav-landing-link-disabled" aria-disabled="true" title="Coming soon">Assessments</span>
+      <a href="#lp-evidence" class="gnav-landing-link">Overview</a>
     </nav>
     
     <div class="gnav-sim-ctx hidden" id="gnav-sim-ctx" aria-live="polite">
@@ -66,7 +64,8 @@
           <button class="gnav-login-btn" id="gnav-login-btn" onclick="openLandingLogin()" aria-label="Student login">
             Log in
           </button>
-          <button class="gnav-login-btn gnav-instructor-login-btn" id="gnav-instructor-login-btn" onclick="openInstructorLogin()" aria-label="Instructor login">
+          <button type="button" class="gnav-cta-btn" id="gnav-getstarted-btn">Get started</button>
+          <button class="gnav-instructor-login-btn" id="gnav-instructor-login-btn" onclick="openInstructorLogin()" aria-label="Instructor login">
             Instructor login
           </button>
         </div>
