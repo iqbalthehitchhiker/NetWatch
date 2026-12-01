@@ -35,14 +35,14 @@
     </button>
     
     <!-- Get started button (row 1 right, landing + guest only) -->
-    <a class="gnav-cta-btn" id="gnav-getstarted-btn" href="#lp-modes">Get started</a>
+    <a class="gnav-cta-btn" id="gnav-getstarted-btn" href="#lp-modes" data-nav="start">Get started</a>
 
     <!-- MIDDLE: landing nav links (visible on landing) or sim context (visible in simulation) -->
     <nav class="gnav-landing-nav hidden" id="gnav-landing-nav" aria-label="Landing page sections">
       <span class="gnav-landing-link gnav-landing-link-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">Learn</span>
-      <a href="#lp-modes" class="gnav-landing-link" data-section="lp-modes" onclick="proceedToTeach(); return false;">Practice</a>
+      <a href="#lp-modes" class="gnav-landing-link" data-section="lp-modes" data-nav="practice">Practice</a>
       <span class="gnav-landing-link gnav-landing-link-disabled" aria-disabled="true" title="Coming soon">Assessments</span>
-      <a href="#lp-evidence" class="gnav-landing-link" data-section="lp-evidence">Overview</a>
+      <a href="#lp-evidence" class="gnav-landing-link" data-section="lp-evidence" data-nav="overview">Overview</a>
     </nav>
     
     <div class="gnav-sim-ctx hidden" id="gnav-sim-ctx" aria-live="polite">
