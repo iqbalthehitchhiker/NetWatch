@@ -581,7 +581,7 @@ body {
 }
 
 /* Row 1: Get started in top-right */
-body:has(#screen-landing:not(.hidden)) #global-nav:has(#gnav-landing-nav:not(.hidden)) #gnav-getstarted-btn {
+#global-nav:has(#gnav-landing-nav:not(.hidden)) #gnav-getstarted-btn {
   grid-area: cta-row;
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
@@ -884,7 +884,7 @@ body:has(#screen-landing:not(.hidden)) #global-nav:has(#gnav-landing-nav:not(.hi
 }
 
 /* Show Get started only on landing + guest state */
-body:has(#screen-landing:not(.hidden)) #global-nav:has(#gnav-landing-nav:not(.hidden)):has(#gnav-guest-links:not(.hidden)) #gnav-getstarted-btn {
+#global-nav:has(#gnav-landing-nav:not(.hidden)):has(#gnav-guest-links:not(.hidden)) #gnav-getstarted-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
