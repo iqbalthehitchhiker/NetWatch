@@ -517,6 +517,7 @@ body {
 /* ═══════════════════════════════════════════════════════════════════════
    GLOBAL PERSISTENT NAV BAR (#global-nav)
    Thin 44px bar, always visible across all screens.
+   Two-row layout on landing (detected via :has selector).
    Token-only colors — adapts automatically to light/dark theme.
    z-index 200: above all screen content, below modals (500).
    ═══════════════════════════════════════════════════════════════════════ */
@@ -529,18 +530,57 @@ body {
   flex-shrink: 0;
 }
 
-/* On landing screen: 72px height; on simulation: 44px */
-#screen-landing ~ #global-nav .gnav-inner,
-body:not(.screen-select):not(.screen-sim) .gnav-inner {
-  height: 72px;
-}
-
+/* Default: single-row 44px layout (sim, lesson-select, etc.) */
 .gnav-inner {
   height: 44px;
   padding: 0 clamp(20px, 4vw, 48px);
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+/* Landing: two-row grid layout */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-inner {
+  height: auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "logo-row . beta-row"
+    "tabs-row tabs-row controls-row";
+  gap: 0;
+  padding: 0 clamp(20px, 4vw, 48px);
+  border-bottom: none; /* Row 1 gets its own divider */
+}
+
+/* Row 1: logo area */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-logo {
+  grid-area: logo-row;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Row 1: beta pill */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-beta-pill {
+  grid-area: beta-row;
+  display: inline-flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Row 2: tabs */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) #gnav-landing-nav {
+  grid-area: tabs-row;
+  margin: 0;
+  padding: 0 0 0 0;
+}
+
+/* Row 2: controls (theme + auth) */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-right {
+  grid-area: controls-row;
+  margin-left: 0;
+  padding: 0 0 0 0;
 }
 
 /* Logo — left anchor, always present */
@@ -562,6 +602,8 @@ body:not(.screen-select):not(.screen-sim) .gnav-inner {
 }
 .gnav-logo:hover  { color: var(--accent); }
 .gnav-logo:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+
+/* Logo icon: soft tinted tile on landing, minimal elsewhere */
 .gnav-logo-dot {
   width: 24px;
   height: 24px;
@@ -572,30 +614,94 @@ body:not(.screen-select):not(.screen-sim) .gnav-inner {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s;
 }
-.gnav-logo-name { line-height: 1; }
 
-/* Landing nav links — centered, visible only on landing */
+/* Landing: soft accent tint on icon tile */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-logo-dot {
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel2));
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
+}
+
+.gnav-logo-name { 
+  line-height: 1; 
+}
+
+/* Learning Lab tag: hidden by default, shown on landing */
+.gnav-learning-lab {
+  display: none;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-learning-lab {
+  display: inline;
+}
+
+/* Beta pill: hidden by default, shown on landing */
+.gnav-beta-pill {
+  display: none;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-beta-pill {
+  display: inline-flex;
+}
+
+/* Landing nav links — row 2 on landing, centered elsewhere */
 .gnav-landing-nav {
   display: flex;
   align-items: center;
   gap: 32px;
   margin: 0 auto;
 }
+
+/* Landing: row 2 styling with better vertical spacing */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-landing-nav {
+  gap: 32px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-landing-nav::-webkit-scrollbar {
+  display: none;
+}
+
 .gnav-landing-link {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
   text-decoration: none;
-  padding: 4px 0;
+  padding: 12px 0;
   border-bottom: 2px solid transparent;
   transition: color 0.2s, border-color 0.2s;
   white-space: nowrap;
+  flex-shrink: 0;
 }
+
 .gnav-landing-link:hover {
   color: var(--text);
 }
+
+/* First link gets active underline (visual only for now) */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-landing-link:first-child {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
 .gnav-landing-link.active {
   color: var(--text);
   border-bottom-color: var(--accent);
@@ -653,6 +759,13 @@ body:not(.screen-select):not(.screen-sim) .gnav-inner {
   gap: 14px;
 }
 
+/* Landing row 2: add vertical separator before auth controls */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-right {
+  gap: 16px;
+  padding: 12px 0 12px 16px;
+  border-left: 1px solid var(--border);
+}
+
 /* Auth slot — login/profile display */
 .gnav-auth-slot {
   display: flex;
@@ -678,6 +791,7 @@ body:not(.screen-select):not(.screen-sim) .gnav-inner {
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
+  min-width: 140px;
 }
 
 .gnav-login-btn:hover {
@@ -685,17 +799,41 @@ body:not(.screen-select):not(.screen-sim) .gnav-inner {
   color: var(--btn-on-accent);
 }
 
+/* Landing: primary "Log in" becomes solid accent button */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) #gnav-login-btn {
+  background: var(--accent);
+  color: var(--btn-on-accent);
+  border-radius: 8px;
+  min-width: auto;
+  padding: 8px 20px;
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)) #gnav-login-btn:hover {
+  background: var(--accent-hover);
+}
+
 .gnav-instructor-login-btn {
-  /* Symmetric with student login - same dimensions and weight */
   font-size: 13px;
   padding: 7px 16px;
   font-weight: 500;
   min-width: 140px;
 }
 
-/* Ensure both buttons have equal width */
-.gnav-login-btn {
-  min-width: 140px;
+/* Landing: instructor login becomes inline muted text link */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) #gnav-instructor-login-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 0;
+  min-width: auto;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)) #gnav-instructor-login-btn:hover {
+  color: var(--text);
+  background: transparent;
 }
 
 .gnav-profile {
@@ -801,9 +939,18 @@ body:not(.screen-select):not(.screen-sim) .gnav-inner {
   .gnav-role-badge {
     display: none;
   }
-  .gnav-landing-nav {
+  
+  /* Landing: hide LEARNING LAB tag */
+  #global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-learning-lab {
     display: none;
   }
+  
+  /* Landing: tabs scroll horizontally */
+  #global-nav:has(#gnav-landing-nav:not(.hidden)) .gnav-landing-nav {
+    overflow-x: auto;
+    gap: 24px;
+  }
+  
   .gnav-inner {
     gap: 12px;
   }
@@ -3619,6 +3766,29 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
 }
 .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
 .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Landing: icon-only ghost button with hidden label */
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .theme-toggle {
+  padding: 8px;
+  border: none;
+  background: transparent;
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)) .theme-toggle:hover {
+  color: var(--accent);
+}
+
+#global-nav:has(#gnav-landing-nav:not(.hidden)) #theme-label-global {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
 
 /* Sun/moon icon — CSS only, no external icon dep */
 .theme-toggle-icon {
