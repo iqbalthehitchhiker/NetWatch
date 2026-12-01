@@ -884,7 +884,7 @@ body {
 }
 
 /* Show Get started only on landing + guest state */
-#global-nav:has(#gnav-landing-nav:not(.hidden)):has(#gnav-guest-links:not(.hidden)) #gnav-getstarted-btn {
+#global-nav:has(#gnav-landing-nav:not(.hidden)):has(#gnav-guest-links:not(.hidden)):has(#screen-landing:not(.hidden)) #gnav-getstarted-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2500,7 +2500,7 @@ body {
 /* ─── LESSON SELECT SCREEN ─── */
 #screen-select { 
   min-height: 100vh; 
-  padding: 56px clamp(24px, 5vw, 80px) 96px; 
+  padding: 90px clamp(24px, 5vw, 80px) 96px; 
   max-width: 1800px; 
   margin: 0 auto;
   position: relative;
@@ -2510,7 +2510,7 @@ body {
 #screen-select::before {
   content: '';
   position: fixed;
-  top: 44px;
+  top: 90px;
   left: 0;
   right: 0;
   height: 400px;

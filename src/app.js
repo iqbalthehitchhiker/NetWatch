@@ -225,8 +225,10 @@ function _renderScTally() {
 export function updateGlobalNav() {
   const inSim = simState !== null;
   const mode  = getCurrentMode();   // 'teach' | 'quiz' | null
-  const isLanding = !inSim && document.getElementById('screen-landing') && 
-                    !document.getElementById('screen-landing').classList.contains('hidden');
+  
+  // true on every non-simulation screen (full navbar); false in simulation (compact bar)
+  const appEl = document.getElementById('app');
+  const isLanding = !inSim && !(appEl && appEl.classList.contains('active'));
 
   // ── landing nav links (shown only on landing screen) ────────────────────
   const landingNav = document.getElementById('gnav-landing-nav');
