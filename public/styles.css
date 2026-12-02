@@ -1896,6 +1896,10 @@ body {
     position: static;
     padding: 8px 12px 12px;
   }
+  .lp-ping {
+    position: static;
+    margin: 8px 12px 0;
+  }
 }
 
 @media (max-width: 380px) {
@@ -4130,6 +4134,35 @@ div[data-snap] { transition: transform .2s ease, box-shadow .2s ease; }
 .lp-snapshot-topo { position: relative; overflow: hidden; }
 .snap-waves { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .lp-snapshot-svg { position: relative; z-index: 1; }
+.lp-ping {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--lp-bg) 70%, transparent);
+  border: 1px solid var(--lp-border);
+  font: 500 11px/1.5 var(--lp-font-mono);
+  color: var(--lp-muted);
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.lp-ping-head {
+  color: var(--lp-text);
+}
+.lp-ping-body > div {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lp-ping-warn {
+  color: var(--lp-status-warn);
+}
+.lp-ping-crit {
+  color: var(--lp-status-crit);
+}
 .lp-snapshot-legend {
   position: absolute;
   left: 12px;

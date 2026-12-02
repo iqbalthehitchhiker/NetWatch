@@ -229,6 +229,10 @@
               <circle cx="315" cy="176" r="7" fill="var(--lp-status-crit)" class="snap-alert-badge" data-snap="gw"/>
               <text x="315" y="181" text-anchor="middle" font-family="var(--lp-font-mono)" font-size="11" fill="#fff" font-weight="700" class="snap-alert-badge" data-snap="gw">!</text>
             </svg>
+            <div class="lp-ping" aria-hidden="true">
+              <div class="lp-ping-head"></div>
+              <div class="lp-ping-body"></div>
+            </div>
             <ul class="lp-snapshot-legend" aria-label="Device types">
               <li data-snap="core">
                 <span class="snap-legend-tile">
@@ -1226,5 +1230,6 @@
 
 <script type="module" src="src/app.js"></script>
 <script type="module" src="src/nav-active.js"></script>
+<script type="module" src="src/ping-ticker.js"></script>
 </body>
 </html>
