@@ -1952,10 +1952,19 @@ body {
   100% { opacity: 0.12; }
 }
 
+@keyframes snap-dot-rtr-warn {
+  0% { fill: var(--lp-status-ok); }
+  100% { fill: var(--lp-status-warn); }
+}
+
 /* Apply animations */
 .snap-node-rtr,
 .snap-link-rtr {
   animation: snap-rtr-warn 0.4s ease-out 0.5s forwards;
+}
+
+.snap-dot-rtr {
+  animation: snap-dot-rtr-warn 0.4s ease-out 0.5s forwards;
 }
 
 .snap-node-gw,
@@ -1989,6 +1998,11 @@ body {
   .snap-link-rtr {
     stroke: var(--lp-status-warn);
     opacity: 1;
+    animation: none;
+  }
+
+  .snap-dot-rtr {
+    fill: var(--lp-status-warn);
     animation: none;
   }
 
