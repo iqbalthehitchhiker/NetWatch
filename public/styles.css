@@ -1140,7 +1140,7 @@ body {
   --lp-hero-gradient-to:   #0a1628;
   
   /* Layout */
-  --lp-max:         1400px;
+  --lp-max:         1540px;
   --lp-pad:         clamp(24px, 4vw, 80px);
   
   /* Spacing scale */
@@ -1559,7 +1559,7 @@ body {
   margin: 0 auto;
   padding: 0 var(--lp-pad);
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1.25fr;
   gap: var(--lp-space-lg);
   align-items: center;
   width: 100%;
