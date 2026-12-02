@@ -105,6 +105,45 @@
 
   <!-- ── HERO ── -->
   <section class="lp-hero" aria-labelledby="hero-headline">
+    <div class="lp-deco" aria-hidden="true">
+      <svg class="lp-deco-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="none" focusable="false">
+        <defs>
+          <pattern id="lp-deco-dots" patternUnits="userSpaceOnUse" width="24" height="24">
+            <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
+          </pattern>
+        </defs>
+        <!-- Left cluster (behind rail area, outer 20%) -->
+        <rect x="40" y="120" width="220" height="680" fill="url(#lp-deco-dots)" opacity="0.5"/>
+        <circle class="lp-deco-node" cx="100" cy="200" r="3"/>
+        <circle class="lp-deco-node" cx="180" cy="250" r="3"/>
+        <circle class="lp-deco-node" cx="140" cy="340" r="3"/>
+        <circle class="lp-deco-node" cx="210" cy="420" r="3"/>
+        <circle class="lp-deco-node" cx="90" cy="520" r="3"/>
+        <circle class="lp-deco-node" cx="160" cy="620" r="3"/>
+        <circle class="lp-deco-node" cx="120" cy="720" r="3"/>
+        <path class="lp-deco-line" d="M100,200 L180,250" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M180,250 L140,340" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M140,340 L210,420" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M100,200 L140,340" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M210,420 L90,520" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M90,520 L160,620" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M160,620 L120,720" stroke="currentColor" stroke-width="1"/>
+        <!-- Right cluster (smaller mirror, outer 20%) -->
+        <rect x="1340" y="200" width="180" height="500" fill="url(#lp-deco-dots)" opacity="0.4"/>
+        <circle class="lp-deco-node" cx="1380" cy="280" r="3"/>
+        <circle class="lp-deco-node" cx="1450" cy="340" r="3"/>
+        <circle class="lp-deco-node" cx="1410" cy="430" r="3"/>
+        <circle class="lp-deco-node" cx="1480" cy="520" r="3"/>
+        <circle class="lp-deco-node" cx="1420" cy="610" r="3"/>
+        <circle class="lp-deco-node" cx="1460" cy="670" r="3"/>
+        <path class="lp-deco-line" d="M1380,280 L1450,340" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M1450,340 L1410,430" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M1410,430 L1480,520" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M1380,280 L1410,430" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M1480,520 L1420,610" stroke="currentColor" stroke-width="1"/>
+        <path class="lp-deco-line" d="M1420,610 L1460,670" stroke="currentColor" stroke-width="1"/>
+      </svg>
+    </div>
     <ol class="lp-rail" aria-label="Five views of every incident">
       <li>
         <span class="lp-rail-tile">

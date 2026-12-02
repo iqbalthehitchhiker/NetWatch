@@ -1554,7 +1554,72 @@ body {
     var(--lp-hero-right) 100%
   );
 }
+
+/* Decorative background layer - passive, faint, theme-aware */
+.lp-deco {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--lp-cyan-decoration);
+  background:
+    radial-gradient(ellipse 600px 800px at 15% 50%, 
+      color-mix(in srgb, var(--lp-brand) 12%, transparent), 
+      transparent 70%),
+    radial-gradient(ellipse 400px 600px at 88% 50%, 
+      color-mix(in srgb, var(--lp-cyan-decoration) 10%, transparent), 
+      transparent 70%);
+}
+
+.lp-deco-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: .22;
+  mask-image: radial-gradient(ellipse 70% 100% at 15% 50%, black 30%, transparent 85%),
+              radial-gradient(ellipse 50% 80% at 88% 50%, black 30%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 100% at 15% 50%, black 30%, transparent 85%),
+                      radial-gradient(ellipse 50% 80% at 88% 50%, black 30%, transparent 85%);
+  mask-composite: add;
+  -webkit-mask-composite: source-over;
+}
+
+.lp-deco-node {
+  fill: currentColor;
+  opacity: 0.6;
+}
+
+.lp-deco-line {
+  opacity: 0.4;
+}
+
+/* Light theme tuning */
+:root.theme-light .lp-deco {
+  color: var(--lp-brand);
+  background:
+    radial-gradient(ellipse 600px 800px at 15% 50%, 
+      color-mix(in srgb, var(--lp-brand) 8%, transparent), 
+      transparent 70%),
+    radial-gradient(ellipse 400px 600px at 88% 50%, 
+      color-mix(in srgb, var(--lp-brand) 6%, transparent), 
+      transparent 70%);
+}
+
+:root.theme-light .lp-deco-svg {
+  opacity: .30;
+}
+
+/* Hide with rail at 1280px */
+@media (max-width: 1280px) {
+  .lp-deco {
+    display: none;
+  }
+}
+
 .lp-hero-inner {
+  position: relative;
+  z-index: 1;
   max-width: var(--lp-max);
   margin: 0 auto;
   padding: 0 var(--lp-pad);
@@ -1694,6 +1759,7 @@ body {
   flex-direction: column;
   gap: 22px;
   pointer-events: none;
+  z-index: 1;
 }
 .lp-rail li {
   position: relative;
