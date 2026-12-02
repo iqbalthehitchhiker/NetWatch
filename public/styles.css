@@ -1898,6 +1898,13 @@ body {
   }
 }
 
+@media (max-width: 380px) {
+  .lp-snapshot-legend {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 10px;
+  }
+}
+
 /* ─── SNAPSHOT INCIDENT REPLAY ANIMATION ─── */
 /* Replays the timeline once on page load: RTR warning (12:34:12), then GW critical (12:34:18).
    Compressed to ~2.5s. No loops, no transforms. Respects prefers-reduced-motion. */
@@ -4128,9 +4135,9 @@ div[data-snap] { transition: transform .2s ease, box-shadow .2s ease; }
   left: 12px;
   right: 12px;
   bottom: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 8px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -4138,19 +4145,46 @@ div[data-snap] { transition: transform .2s ease, box-shadow .2s ease; }
   z-index: 2;
 }
 .lp-snapshot-legend li {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--lp-surface-alt);
-  border: 1px solid var(--lp-border);
-  color: var(--lp-text);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  pointer-events: auto;
+}
+.lp-snapshot-legend li span:not(.snap-legend-tile) {
   font: 500 11px/1 var(--lp-font-mono);
+  color: var(--lp-muted);
+  text-align: center;
+}
+.snap-legend-tile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--lp-surface-alt);
+  border: 1.5px solid var(--lp-border);
+  color: var(--lp-text);
+  transition: border-color .2s, box-shadow .2s;
+}
+.lp-snapshot-legend li.snap-hl .snap-legend-tile {
+  border-color: var(--snap-glow);
+  box-shadow: 0 0 0 1px var(--snap-glow), 0 0 12px color-mix(in srgb, var(--snap-glow) 55%, transparent);
+}
+.lp-snapshot-legend li.snap-hl span:not(.snap-legend-tile) {
+  color: var(--lp-text);
 }
 .snap-legend-icon {
   display: block;
-  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snap-legend-tile {
+    transition: none;
+  }
 }
 .snap-deco, .snap-deco * { pointer-events: none; }
 .snap-waves { --wave-1: #22d3ee; --wave-2: #3b82f6; --wave-3: #38bdf8; --wave-op: .18; --wave-dur-a: 36s; --wave-dur-b: 44s; --wave-dur-c: 52s; }
