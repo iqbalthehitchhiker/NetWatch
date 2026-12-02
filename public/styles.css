@@ -1681,6 +1681,56 @@ body {
   }
 }
 
+/* ─── EVIDENCE RAIL ─── */
+.lp-rail {
+  position: absolute;
+  left: clamp(16px, 2.5vw, 48px);
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  pointer-events: none;
+}
+.lp-rail li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.lp-rail li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: 22px;
+  background: var(--lp-border);
+}
+.lp-rail-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--lp-surface-alt);
+  border: 1.5px solid var(--lp-border);
+  color: var(--lp-text);
+  display: grid;
+  place-items: center;
+}
+.lp-rail-name {
+  font: 500 10px/1 var(--lp-font-mono);
+  color: var(--lp-muted);
+}
+@media (max-width: 1280px) {
+  .lp-rail {
+    display: none;
+  }
+}
+
 /* ─── FROZEN SNAPSHOT WITH ANIMATIONS ─── */
 .lp-hero-visual {
   position: relative;
