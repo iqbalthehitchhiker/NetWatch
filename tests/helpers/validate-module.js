@@ -155,7 +155,10 @@ export function validateModule(module, ctx) {
           if (!opt.text || opt.text.trim().length === 0) {
             errors.push(`Question ${q.id || i} option ${opt.id || j} has empty text`);
           } else {
-            checkTermReferences(opt.text, termIds, errors, `question ${q.id || i} option ${opt.id || j} text`);
+            // Option text must not contain term references (invalid HTML: button in button)
+            if (/\{\{term:[\w-]+\}\}/.test(opt.text)) {
+              errors.push(`Question ${q.id || i} option ${opt.id || j} text must not contain term references`);
+            }
           }
           
           if (!opt.note || opt.note.trim().length === 0) {

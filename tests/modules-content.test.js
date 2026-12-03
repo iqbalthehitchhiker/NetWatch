@@ -544,6 +544,35 @@ describe('validateModule — fixtures', () => {
     const errors = validateModule(invalid, ctx);
     expect(errors.some(e => e.includes('not found in ATTRIBUTIONS'))).toBe(true);
   });
+
+  it('P1.quiz.option.text must not contain term references', () => {
+    const badModule = {
+      id: 'm0-test',
+      title: 'Test Module',
+      summary: 'Summary',
+      estimatedMinutes: 5,
+      goal: 'By the end you will be able to understand',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['Point 1', 'Point 2'],
+      prepares: { skills: [], lessons: [] },
+      quiz: [{
+        id: 'q1',
+        tier: 'recall',
+        prompt: 'Question?',
+        options: [
+          { id: 'a', text: 'Learn about {{term:nat}} here', note: 'Wrong' },
+          { id: 'b', text: 'Correct answer', note: 'Right' }
+        ],
+        correctIndex: 1
+      }]
+    };
+    
+    const errors = validateModule(badModule, baseCtx);
+    const termError = errors.find(e => e.includes('option') && e.includes('term'));
+    expect(termError).toBeTruthy();
+    expect(termError).toContain('option');
+    expect(termError).toContain('term');
+  });
 });
 
 // ─── Helper Functions ─────────────────────────────────────────────────────────
