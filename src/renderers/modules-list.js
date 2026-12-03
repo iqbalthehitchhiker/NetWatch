@@ -13,6 +13,11 @@ import { stateOf } from '../modules.js';
  * @returns {HTMLElement}
  */
 export function renderList(modules, progress, handlers) {
+  // Safety: treat undefined progress/handlers as defaults
+  if (!progress) progress = { ok: true, entries: {} };
+  if (!progress.entries) progress.entries = {};
+  if (!handlers) handlers = {};
+  
   const container = document.createElement('div');
   container.classList.add('modules-list');
   
@@ -64,7 +69,7 @@ export function renderList(modules, progress, handlers) {
   resetBtn.textContent = 'Reset progress';
   resetBtn.addEventListener('click', () => {
     // Replace with confirm UI
-    resetContainer.innerHTML = '';
+    resetContainer.replaceChildren();
     
     const prompt = document.createElement('span');
     prompt.textContent = 'Reset all progress? ';
@@ -74,7 +79,7 @@ export function renderList(modules, progress, handlers) {
     confirmBtn.setAttribute('type', 'button');
     confirmBtn.textContent = 'Confirm';
     confirmBtn.addEventListener('click', () => {
-      handlers.onReset();
+      if (handlers.onReset) handlers.onReset();
     });
     resetContainer.appendChild(confirmBtn);
     
@@ -85,10 +90,13 @@ export function renderList(modules, progress, handlers) {
     cancelBtn.textContent = 'Cancel';
     cancelBtn.addEventListener('click', () => {
       // Restore original button
-      resetContainer.innerHTML = '';
+      resetContainer.replaceChildren();
       resetContainer.appendChild(resetBtn);
+      resetBtn.focus();
     });
     resetContainer.appendChild(cancelBtn);
+    
+    confirmBtn.focus();
   });
   
   resetContainer.appendChild(resetBtn);
@@ -130,9 +138,10 @@ function renderCard(module, entry, handlers) {
   // Open button
   const openBtn = document.createElement('button');
   openBtn.setAttribute('type', 'button');
+  openBtn.setAttribute('aria-label', `Open ${module.title}`);
   openBtn.textContent = 'Open';
   openBtn.addEventListener('click', () => {
-    handlers.onOpen(module.id);
+    if (handlers.onOpen) handlers.onOpen(module.id);
   });
   card.appendChild(openBtn);
   

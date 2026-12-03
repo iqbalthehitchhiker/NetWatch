@@ -391,3 +391,90 @@ describe('renderList — XSS prevention', () => {
     }
   });
 });
+
+
+// ─── Aria Labels and Focus Management ─────────────────────────────────────────
+
+describe('renderList — aria labels and focus management', () => {
+  it('Open button has aria-label with module title', () => {
+    const modules = [
+      { id: 'm0', title: 'Network Basics', summary: 'Summary', estimatedMinutes: 5 },
+    ];
+    const progress = { ok: true, entries: {} };
+    const handlers = { onOpen: () => {}, onReset: () => {} };
+    
+    const el = renderList(modules, progress, handlers);
+    const openBtn = el.querySelector('button[aria-label]');
+    expect(openBtn).toBeTruthy();
+    expect(openBtn.getAttribute('aria-label')).toBe('Open Network Basics');
+  });
+
+  it('focus moves to Confirm after Reset click', () => {
+    const modules = [{ id: 'm0', title: 'Module', summary: 'S', estimatedMinutes: 5 }];
+    const progress = { ok: true, entries: {} };
+    const handlers = { onOpen: () => {}, onReset: () => {} };
+    
+    const el = renderList(modules, progress, handlers);
+    document.body.appendChild(el);
+    
+    const resetBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent === 'Reset progress');
+    resetBtn.click();
+    
+    const confirmBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent === 'Confirm');
+    expect(document.activeElement).toBe(confirmBtn);
+    
+    document.body.removeChild(el);
+  });
+
+  it('focus returns to Reset after Cancel', () => {
+    const modules = [{ id: 'm0', title: 'Module', summary: 'S', estimatedMinutes: 5 }];
+    const progress = { ok: true, entries: {} };
+    const handlers = { onOpen: () => {}, onReset: () => {} };
+    
+    const el = renderList(modules, progress, handlers);
+    document.body.appendChild(el);
+    
+    const resetBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent === 'Reset progress');
+    resetBtn.click();
+    
+    const cancelBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent === 'Cancel');
+    cancelBtn.click();
+    
+    const restoredBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent === 'Reset progress');
+    expect(document.activeElement).toBe(restoredBtn);
+    
+    document.body.removeChild(el);
+  });
+});
+
+// ─── Safety Checks ────────────────────────────────────────────────────────────
+
+describe('renderList — safety checks', () => {
+  it('does not throw when progress is undefined', () => {
+    const modules = [{ id: 'm0', title: 'Module', summary: 'S', estimatedMinutes: 5 }];
+    const handlers = { onOpen: () => {}, onReset: () => {} };
+    
+    expect(() => renderList(modules, undefined, handlers)).not.toThrow();
+    const el = renderList(modules, undefined, handlers);
+    expect(el.textContent).toContain('0 of 1 completed');
+  });
+
+  it('does not throw when progress.entries is undefined', () => {
+    const modules = [{ id: 'm0', title: 'Module', summary: 'S', estimatedMinutes: 5 }];
+    const progress = { ok: true };
+    const handlers = { onOpen: () => {}, onReset: () => {} };
+    
+    expect(() => renderList(modules, progress, handlers)).not.toThrow();
+    const el = renderList(modules, progress, handlers);
+    expect(el.textContent).toContain('0 of 1 completed');
+  });
+
+  it('does not throw when handlers is undefined', () => {
+    const modules = [{ id: 'm0', title: 'Module', summary: 'S', estimatedMinutes: 5 }];
+    const progress = { ok: true, entries: {} };
+    
+    expect(() => renderList(modules, progress, undefined)).not.toThrow();
+    const el = renderList(modules, progress, undefined);
+    expect(el.querySelectorAll('button').length).toBeGreaterThan(0);
+  });
+});
