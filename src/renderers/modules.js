@@ -208,7 +208,8 @@ function renderFigure(block) {
       link.setAttribute('href', block.credit.url);
       link.setAttribute('target', '_blank');
       link.setAttribute('rel', 'noopener noreferrer');
-      link.textContent = '↗';
+      link.setAttribute('aria-label', `Source for ${block.credit.tool}`);
+      link.textContent = 'Source';
       credit.appendChild(link);
     }
     

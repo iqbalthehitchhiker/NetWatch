@@ -245,6 +245,8 @@ describe('renderBlock — figure', () => {
     expect(link.getAttribute('href')).toBe('https://grafana.com');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.textContent).toBe('Source');
+    expect(link.getAttribute('aria-label')).toBe('Source for Grafana');
   });
 
   it('does not render link for javascript: URL', () => {
