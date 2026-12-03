@@ -52,7 +52,7 @@ describe('renderBlock — paragraph', () => {
     expect(el.textContent).toBe('This is a paragraph.');
   });
 
-  it('replaces {{term:id}} with a link', () => {
+  it('replaces {{term:id}} with a button', () => {
     const block = { type: 'p', text: 'Learn about {{term:nat}} here.' };
     const ctx = { 
       glossary: { 
@@ -63,10 +63,24 @@ describe('renderBlock — paragraph', () => {
     const el = renderBlock(block, ctx);
     expect(el.tagName).toBe('P');
     
-    const link = el.querySelector('a');
-    expect(link).toBeTruthy();
-    expect(link.textContent).toBe('NAT');
-    expect(link.getAttribute('href')).toBe('#module:m2-vocab');
+    const btn = el.querySelector('button.term-link');
+    expect(btn).toBeTruthy();
+    expect(btn.getAttribute('type')).toBe('button');
+    expect(btn.textContent).toBe('NAT');
+  });
+
+  it('replaces {{term:hyphenated-id}} with a button', () => {
+    const block = { type: 'p', text: 'Read about {{term:tcp-ip}} protocol.' };
+    const ctx = { 
+      glossary: { 
+        'tcp-ip': { term: 'TCP/IP', moduleId: 'm1-basics' } 
+      } 
+    };
+    
+    const el = renderBlock(block, ctx);
+    const btn = el.querySelector('button.term-link');
+    expect(btn).toBeTruthy();
+    expect(btn.textContent).toBe('TCP/IP');
   });
 
   it('renders unknown term reference as plain text', () => {
@@ -75,6 +89,7 @@ describe('renderBlock — paragraph', () => {
     
     const el = renderBlock(block, ctx);
     expect(el.textContent).toBe('Learn about {{term:unknown}} here.');
+    expect(el.querySelector('button')).toBeNull();
   });
 
   it('handles multiple term references', () => {
@@ -87,10 +102,28 @@ describe('renderBlock — paragraph', () => {
     };
     
     const el = renderBlock(block, ctx);
-    const links = el.querySelectorAll('a');
-    expect(links.length).toBe(2);
-    expect(links[0].textContent).toBe('NAT');
-    expect(links[1].textContent).toBe('DHCP');
+    const btns = el.querySelectorAll('button.term-link');
+    expect(btns.length).toBe(2);
+    expect(btns[0].textContent).toBe('NAT');
+    expect(btns[1].textContent).toBe('DHCP');
+  });
+
+  it('calls onOpenModule when term button is clicked', () => {
+    const block = { type: 'p', text: 'Learn about {{term:nat}} here.' };
+    let calledWith = null;
+    
+    const ctx = { 
+      glossary: { 
+        nat: { term: 'NAT', moduleId: 'm2-vocab' } 
+      },
+      onOpenModule: (moduleId) => { calledWith = moduleId; }
+    };
+    
+    const el = renderBlock(block, ctx);
+    const btn = el.querySelector('button.term-link');
+    
+    btn.click();
+    expect(calledWith).toBe('m2-vocab');
   });
 });
 
@@ -117,17 +150,52 @@ describe('renderBlock — list', () => {
     const lis = el.querySelectorAll('li');
     expect(lis.length).toBe(2);
   });
+
+  it('renders term in list item', () => {
+    const block = { type: 'list', items: ['Check {{term:nat}} configuration', 'Other step'] };
+    const ctx = { 
+      glossary: { 
+        nat: { term: 'NAT', moduleId: 'm2-vocab' } 
+      } 
+    };
+    
+    const el = renderBlock(block, ctx);
+    const lis = el.querySelectorAll('li');
+    const btn = lis[0].querySelector('button.term-link');
+    expect(btn).toBeTruthy();
+    expect(btn.textContent).toBe('NAT');
+  });
 });
 
 // ─── Block Type: Callout ──────────────────────────────────────────────────────
 
 describe('renderBlock — callout', () => {
-  it('renders a callout element', () => {
+  it('renders a callout element with visible label', () => {
     const block = { type: 'callout', text: 'Important note here.' };
     const el = renderBlock(block, {});
     
     expect(el.classList.contains('callout')).toBe(true);
-    expect(el.textContent).toBe('Important note here.');
+    
+    const label = el.querySelector('.callout-label');
+    expect(label).toBeTruthy();
+    expect(label.textContent).toBe('Note');
+    
+    expect(el.textContent).toContain('Note');
+    expect(el.textContent).toContain('Important note here.');
+  });
+
+  it('renders term in callout', () => {
+    const block = { type: 'callout', text: 'Remember {{term:nat}} settings.' };
+    const ctx = { 
+      glossary: { 
+        nat: { term: 'NAT', moduleId: 'm2-vocab' } 
+      } 
+    };
+    
+    const el = renderBlock(block, ctx);
+    const btn = el.querySelector('button.term-link');
+    expect(btn).toBeTruthy();
+    expect(btn.textContent).toBe('NAT');
   });
 });
 
@@ -171,6 +239,34 @@ describe('renderBlock — figure', () => {
     const caption = el.querySelector('figcaption');
     expect(caption.textContent).toContain('Grafana');
     expect(caption.textContent).toContain('10.0');
+    
+    const link = caption.querySelector('a');
+    expect(link).toBeTruthy();
+    expect(link.getAttribute('href')).toBe('https://grafana.com');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('does not render link for javascript: URL', () => {
+    const block = {
+      type: 'figure',
+      src: '/test.png',
+      alt: 'Test image',
+      caption: 'Dashboard view.',
+      credit: {
+        tool: 'Grafana',
+        version: '10.0',
+        url: 'javascript:alert(1)'
+      }
+    };
+    const el = renderBlock(block, {});
+    
+    const caption = el.querySelector('figcaption');
+    expect(caption.textContent).toContain('Grafana');
+    expect(caption.textContent).toContain('10.0');
+    
+    const link = caption.querySelector('a');
+    expect(link).toBeNull();
   });
 
   it('shows alt text and caption on image error', () => {
@@ -273,6 +369,30 @@ describe('renderBlock — edge cases', () => {
     }).not.toThrow();
   });
 
+  it('null block returns null', () => {
+    const el = renderBlock(null, {});
+    expect(el).toBeNull();
+  });
+
+  it('undefined block returns null', () => {
+    const el = renderBlock(undefined, {});
+    expect(el).toBeNull();
+  });
+
+  it('non-object block returns null', () => {
+    expect(renderBlock('string', {})).toBeNull();
+    expect(renderBlock(123, {})).toBeNull();
+    expect(renderBlock([], {})).toBeNull();
+  });
+
+  it('handles missing ctx gracefully', () => {
+    const block = { type: 'p', text: 'Test {{term:nat}} text.' };
+    expect(() => renderBlock(block)).not.toThrow();
+    
+    const el = renderBlock(block);
+    expect(el.textContent).toContain('{{term:nat}}');
+  });
+
   it('handles empty text gracefully', () => {
     const blocks = [
       { type: 'h', text: '' },
@@ -282,8 +402,20 @@ describe('renderBlock — edge cases', () => {
     
     for (const block of blocks) {
       const el = renderBlock(block, {});
-      expect(el).toBeTruthy();
-      expect(el.textContent).toBe('');
+      expect(el).toBeNull();
+    }
+  });
+
+  it('handles missing text gracefully', () => {
+    const blocks = [
+      { type: 'h' },
+      { type: 'p' },
+      { type: 'callout' }
+    ];
+    
+    for (const block of blocks) {
+      const el = renderBlock(block, {});
+      expect(el).toBeNull();
     }
   });
 
@@ -293,5 +425,12 @@ describe('renderBlock — edge cases', () => {
     
     expect(el.tagName).toBe('UL');
     expect(el.querySelectorAll('li').length).toBe(0);
+  });
+
+  it('handles missing items array', () => {
+    const block = { type: 'list' };
+    const el = renderBlock(block, {});
+    
+    expect(el).toBeNull();
   });
 });

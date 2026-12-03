@@ -7,19 +7,25 @@
 /**
  * Render a content block to a DOM element.
  * @param {Object} block - content block from module sections
- * @param {Object} ctx - context { glossary }
+ * @param {Object} ctx - context { glossary, onOpenModule }
  * @returns {HTMLElement|null}
  */
 export function renderBlock(block, ctx) {
+  if (!block || typeof block !== 'object' || Array.isArray(block)) {
+    return null;
+  }
+  
+  const safeCtx = ctx || {};
+  
   switch (block.type) {
     case 'h':
-      return renderHeading(block);
+      return renderHeading(block, safeCtx);
     case 'p':
-      return renderParagraph(block, ctx);
+      return renderParagraph(block, safeCtx);
     case 'list':
-      return renderList(block);
+      return renderList(block, safeCtx);
     case 'callout':
-      return renderCallout(block);
+      return renderCallout(block, safeCtx);
     case 'figure':
       return renderFigure(block);
     default:
@@ -27,30 +33,30 @@ export function renderBlock(block, ctx) {
   }
 }
 
-// ─── Heading ──────────────────────────────────────────────────────────────────
+// ─── Shared inline renderer ───────────────────────────────────────────────────
 
-function renderHeading(block) {
-  const level = block.level === 3 ? 'h3' : 'h2';
-  const el = document.createElement(level);
-  el.textContent = block.text;
-  return el;
-}
-
-// ─── Paragraph ────────────────────────────────────────────────────────────────
-
-function renderParagraph(block, ctx) {
-  const p = document.createElement('p');
+/**
+ * Render inline text with term references as buttons.
+ * @param {string} text - text with {{term:id}} placeholders
+ * @param {Object} ctx - context { glossary, onOpenModule }
+ * @returns {DocumentFragment}
+ */
+function renderInline(text, ctx) {
+  const fragment = document.createDocumentFragment();
   
-  // Replace {{term:id}} with links to glossary entries
-  const pattern = /\{\{term:(\w+)\}\}/g;
+  if (!text) {
+    return fragment;
+  }
+  
+  const pattern = /\{\{term:([\w-]+)\}\}/g;
   const parts = [];
   let lastIndex = 0;
   let match;
   
-  while ((match = pattern.exec(block.text)) !== null) {
+  while ((match = pattern.exec(text)) !== null) {
     // Add text before the match
     if (match.index > lastIndex) {
-      parts.push({ type: 'text', value: block.text.slice(lastIndex, match.index) });
+      parts.push({ type: 'text', value: text.slice(lastIndex, match.index) });
     }
     
     // Add the term link or plain text if unknown
@@ -58,7 +64,7 @@ function renderParagraph(block, ctx) {
     const glossary = ctx.glossary || {};
     if (glossary[termId]) {
       parts.push({ 
-        type: 'link', 
+        type: 'button', 
         termId, 
         term: glossary[termId].term,
         moduleId: glossary[termId].moduleId 
@@ -71,34 +77,71 @@ function renderParagraph(block, ctx) {
   }
   
   // Add remaining text
-  if (lastIndex < block.text.length) {
-    parts.push({ type: 'text', value: block.text.slice(lastIndex) });
+  if (lastIndex < text.length) {
+    parts.push({ type: 'text', value: text.slice(lastIndex) });
   }
   
   // Build DOM from parts
   for (const part of parts) {
     if (part.type === 'text') {
       const textNode = document.createTextNode(part.value);
-      p.appendChild(textNode);
-    } else if (part.type === 'link') {
-      const a = document.createElement('a');
-      a.textContent = part.term;
-      a.setAttribute('href', `#module:${part.moduleId}`);
-      p.appendChild(a);
+      fragment.appendChild(textNode);
+    } else if (part.type === 'button') {
+      const btn = document.createElement('button');
+      btn.setAttribute('type', 'button');
+      btn.classList.add('term-link');
+      btn.textContent = part.term;
+      
+      if (ctx.onOpenModule) {
+        btn.addEventListener('click', () => {
+          ctx.onOpenModule(part.moduleId);
+        });
+      }
+      
+      fragment.appendChild(btn);
     }
   }
   
+  return fragment;
+}
+
+// ─── Heading ──────────────────────────────────────────────────────────────────
+
+function renderHeading(block, ctx) {
+  if (!block.text || block.text.trim().length === 0) {
+    return null;
+  }
+  
+  const level = block.level === 3 ? 'h3' : 'h2';
+  const el = document.createElement(level);
+  el.appendChild(renderInline(block.text, ctx));
+  return el;
+}
+
+// ─── Paragraph ────────────────────────────────────────────────────────────────
+
+function renderParagraph(block, ctx) {
+  if (!block.text || block.text.trim().length === 0) {
+    return null;
+  }
+  
+  const p = document.createElement('p');
+  p.appendChild(renderInline(block.text, ctx));
   return p;
 }
 
 // ─── List ─────────────────────────────────────────────────────────────────────
 
-function renderList(block) {
+function renderList(block, ctx) {
+  if (!block.items || !Array.isArray(block.items)) {
+    return null;
+  }
+  
   const list = document.createElement(block.ordered ? 'ol' : 'ul');
   
   for (const item of block.items) {
     const li = document.createElement('li');
-    li.textContent = item;
+    li.appendChild(renderInline(item, ctx));
     list.appendChild(li);
   }
   
@@ -107,10 +150,22 @@ function renderList(block) {
 
 // ─── Callout ──────────────────────────────────────────────────────────────────
 
-function renderCallout(block) {
+function renderCallout(block, ctx) {
+  if (!block.text || block.text.trim().length === 0) {
+    return null;
+  }
+  
   const div = document.createElement('div');
   div.classList.add('callout');
-  div.textContent = block.text;
+  
+  const label = document.createElement('span');
+  label.classList.add('callout-label');
+  label.textContent = 'Note';
+  div.appendChild(label);
+  
+  div.appendChild(document.createTextNode(' '));
+  div.appendChild(renderInline(block.text, ctx));
+  
   return div;
 }
 
@@ -141,7 +196,22 @@ function renderFigure(block) {
   if (block.credit) {
     const credit = document.createElement('div');
     credit.classList.add('figure-credit');
-    credit.textContent = `${block.credit.tool} ${block.credit.version}`;
+    
+    const toolVersion = document.createTextNode(`${block.credit.tool} ${block.credit.version}`);
+    credit.appendChild(toolVersion);
+    
+    // Add link only if URL is http(s)
+    if (block.credit.url && /^https?:\/\//.test(block.credit.url)) {
+      credit.appendChild(document.createTextNode(' '));
+      
+      const link = document.createElement('a');
+      link.setAttribute('href', block.credit.url);
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+      link.textContent = '↗';
+      credit.appendChild(link);
+    }
+    
     caption.appendChild(credit);
   }
   
