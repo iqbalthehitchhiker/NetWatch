@@ -3,7 +3,7 @@
  * Renders the module quiz.
  */
 
-import { renderBlock } from './modules.js';
+import { renderBlock, renderInline } from './modules.js';
 import { isAnswered, isDone, score } from '../modules.js';
 
 /**
@@ -21,6 +21,13 @@ export function renderQuiz(module, state, ctx) {
   if (!module || !module.quiz || module.quiz.length === 0 || !state) {
     const msg = document.createElement('p');
     msg.textContent = 'No quiz available.';
+    container.appendChild(msg);
+    return container;
+  }
+  
+  if (!ctx || !ctx.handlers) {
+    const msg = document.createElement('p');
+    msg.textContent = 'Quiz configuration missing.';
     container.appendChild(msg);
     return container;
   }
@@ -63,7 +70,10 @@ export function renderQuiz(module, state, ctx) {
   // Prompt
   const promptEl = document.createElement('p');
   promptEl.classList.add('quiz-prompt');
-  promptEl.appendChild(renderInline(currentQ.prompt, ctx.glossary));
+  promptEl.appendChild(renderInline(currentQ.prompt, {
+    glossary: ctx.glossary,
+    onOpenModule: ctx.handlers.onOpenModule
+  }));
   container.appendChild(promptEl);
   
   // Options
@@ -72,13 +82,13 @@ export function renderQuiz(module, state, ctx) {
   
   for (let i = 0; i < currentQ.options.length; i++) {
     const option = currentQ.options[i];
-    const optionDiv = renderOption(option, i, currentQ.correctIndex, chosenIndex, answered, ctx.handlers.onAnswer);
+    const optionDiv = renderOption(option, i, currentQ.correctIndex, chosenIndex, answered, ctx);
     container.appendChild(optionDiv);
   }
   
   // Feedback region (after answering)
   if (answered) {
-    const feedback = renderFeedback(currentQ, chosenIndex);
+    const feedback = renderFeedback(currentQ, chosenIndex, ctx);
     container.appendChild(feedback);
     
     // Next button or See results
@@ -93,75 +103,19 @@ export function renderQuiz(module, state, ctx) {
   return container;
 }
 
-/**
- * Render inline text with term references.
- * @param {string} text
- * @param {Object} glossary
- * @returns {DocumentFragment}
- */
-function renderInline(text, glossary) {
-  const fragment = document.createDocumentFragment();
-  
-  if (!text) {
-    return fragment;
-  }
-  
-  const pattern = /\{\{term:([\w-]+)\}\}/g;
-  const parts = [];
-  let lastIndex = 0;
-  let match;
-  
-  while ((match = pattern.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push({ type: 'text', value: text.slice(lastIndex, match.index) });
-    }
-    
-    const termId = match[1];
-    if (glossary && glossary[termId]) {
-      parts.push({ 
-        type: 'button', 
-        termId, 
-        term: glossary[termId].term,
-        moduleId: glossary[termId].moduleId 
-      });
-    } else {
-      parts.push({ type: 'text', value: match[0] });
-    }
-    
-    lastIndex = pattern.lastIndex;
-  }
-  
-  if (lastIndex < text.length) {
-    parts.push({ type: 'text', value: text.slice(lastIndex) });
-  }
-  
-  for (const part of parts) {
-    if (part.type === 'text') {
-      fragment.appendChild(document.createTextNode(part.value));
-    } else if (part.type === 'button') {
-      const btn = document.createElement('button');
-      btn.setAttribute('type', 'button');
-      btn.classList.add('term-link');
-      btn.textContent = part.term;
-      fragment.appendChild(btn);
-    }
-  }
-  
-  return fragment;
-}
 
 /**
  * Render evidence block.
- * @param {Object} evidence - { type, content } or { type, src, alt, caption }
+ * @param {Object} evidence - { type, text } or { type, src, alt, caption }
  * @returns {HTMLElement|null}
  */
 function renderEvidence(evidence) {
   if (!evidence) return null;
   
-  if (evidence.type === 'text') {
+  if (evidence.type === 'text' && evidence.text) {
     const pre = document.createElement('pre');
     pre.classList.add('quiz-evidence');
-    pre.textContent = evidence.content;
+    pre.textContent = evidence.text;
     return pre;
   }
   
@@ -179,10 +133,10 @@ function renderEvidence(evidence) {
  * @param {number} correctIndex
  * @param {number|null} chosenIndex
  * @param {boolean} answered
- * @param {Function} onAnswer
+ * @param {Object} ctx - full context with glossary and handlers
  * @returns {HTMLElement}
  */
-function renderOption(option, index, correctIndex, chosenIndex, answered, onAnswer) {
+function renderOption(option, index, correctIndex, chosenIndex, answered, ctx) {
   const div = document.createElement('div');
   div.classList.add('quiz-option');
   
@@ -193,7 +147,7 @@ function renderOption(option, index, correctIndex, chosenIndex, answered, onAnsw
   
   if (!answered) {
     btn.addEventListener('click', () => {
-      onAnswer(index);
+      ctx.handlers.onAnswer(index);
     });
   }
   
@@ -222,7 +176,10 @@ function renderOption(option, index, correctIndex, chosenIndex, answered, onAnsw
     
     const note = document.createElement('p');
     note.classList.add('option-note');
-    note.textContent = option.note;
+    note.appendChild(renderInline(option.note, {
+      glossary: ctx.glossary,
+      onOpenModule: ctx.handlers.onOpenModule
+    }));
     div.appendChild(note);
   }
   
@@ -233,9 +190,10 @@ function renderOption(option, index, correctIndex, chosenIndex, answered, onAnsw
  * Render feedback region.
  * @param {Object} question
  * @param {number} chosenIndex
+ * @param {Object} ctx - context with glossary and handlers
  * @returns {HTMLElement}
  */
-function renderFeedback(question, chosenIndex) {
+function renderFeedback(question, chosenIndex, ctx) {
   const feedback = document.createElement('div');
   feedback.setAttribute('data-quiz-feedback', '');
   feedback.setAttribute('tabindex', '-1');
@@ -246,6 +204,30 @@ function renderFeedback(question, chosenIndex) {
   const verdict = document.createElement('p');
   verdict.textContent = isCorrect ? 'Correct.' : 'Not quite.';
   feedback.appendChild(verdict);
+  
+  // Add chosen option's note
+  const chosenOption = question.options[chosenIndex];
+  if (chosenOption) {
+    const chosenNote = document.createElement('p');
+    chosenNote.appendChild(renderInline(chosenOption.note, {
+      glossary: ctx.glossary,
+      onOpenModule: ctx.handlers.onOpenModule
+    }));
+    feedback.appendChild(chosenNote);
+  }
+  
+  // Add correct option's note if answer was wrong
+  if (!isCorrect) {
+    const correctOption = question.options[question.correctIndex];
+    if (correctOption) {
+      const correctNote = document.createElement('p');
+      correctNote.appendChild(renderInline(correctOption.note, {
+        glossary: ctx.glossary,
+        onOpenModule: ctx.handlers.onOpenModule
+      }));
+      feedback.appendChild(correctNote);
+    }
+  }
   
   return feedback;
 }

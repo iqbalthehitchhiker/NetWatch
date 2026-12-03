@@ -50,7 +50,7 @@ const fixtureModule = {
       id: 'q2',
       tier: 'reading',
       prompt: 'Based on the evidence, what happened?',
-      evidence: { type: 'text', content: 'Packet loss: 15%' },
+      evidence: { type: 'text', text: 'Packet loss: 15%' },
       options: [
         { id: 'a', text: 'No issue', note: 'Wrong, there is packet loss.' },
         { id: 'b', text: 'Network congestion', note: 'Right, packet loss indicates congestion.' }
@@ -838,12 +838,201 @@ describe('renderQuiz — term links', () => {
     const ctx = {
       glossary: { nat: { term: 'NAT', moduleId: 'm2' } },
       showSummary: false,
-      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => {}, onBackToModule: () => {} }
+      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => {}, onBackToModule: () => {}, onOpenModule: () => {} }
     };
     
     const el = renderQuiz(fixtureModule, state, ctx);
     const termBtn = el.querySelector('button.term-link');
     expect(termBtn).toBeTruthy();
     expect(termBtn.textContent).toBe('NAT');
+  });
+
+  it('calls onOpenModule when term button in prompt is clicked', () => {
+    const state = createQuizState(fixtureModule.quiz);
+    let calledWith = null;
+    const ctx = {
+      glossary: { nat: { term: 'NAT', moduleId: 'm2' } },
+      showSummary: false,
+      handlers: { 
+        onAnswer: () => {}, 
+        onNext: () => {}, 
+        onFinish: () => {}, 
+        onRetry: () => {}, 
+        onNextModule: () => {}, 
+        onBackToModule: () => {},
+        onOpenModule: (id) => { calledWith = id; }
+      }
+    };
+    
+    const el = renderQuiz(fixtureModule, state, ctx);
+    const termBtn = el.querySelector('button.term-link');
+    termBtn.click();
+    
+    expect(calledWith).toBe('m2');
+  });
+
+  it('calls onOpenModule when term button in note is clicked', () => {
+    const moduleWithTermInNote = {
+      id: 'm0',
+      title: 'Test',
+      quiz: [{
+        id: 'q1',
+        tier: 'recall',
+        prompt: 'Question?',
+        options: [
+          { id: 'a', text: 'Answer', note: 'Read about {{term:nat}} for more.' }
+        ],
+        correctIndex: 0
+      }]
+    };
+    
+    let state = createQuizState(moduleWithTermInNote.quiz);
+    state = answer(state, 0, moduleWithTermInNote.quiz);
+    
+    let calledWith = null;
+    const ctx = {
+      glossary: { nat: { term: 'NAT', moduleId: 'm2' } },
+      showSummary: false,
+      handlers: { 
+        onAnswer: () => {}, 
+        onNext: () => {}, 
+        onFinish: () => {}, 
+        onRetry: () => {}, 
+        onNextModule: () => {}, 
+        onBackToModule: () => {},
+        onOpenModule: (id) => { calledWith = id; }
+      }
+    };
+    
+    const el = renderQuiz(moduleWithTermInNote, state, ctx);
+    const termBtns = el.querySelectorAll('button.term-link');
+    // Click the term button in the note
+    const noteTermBtn = Array.from(termBtns).find(b => b.closest('.option-note'));
+    noteTermBtn.click();
+    
+    expect(calledWith).toBe('m2');
+  });
+});
+
+// ─── Evidence Field Name ──────────────────────────────────────────────────────
+
+describe('renderQuiz — evidence field validation', () => {
+  it('uses evidence.text (not evidence.content)', () => {
+    let state = createQuizState(fixtureModule.quiz);
+    state = answer(state, 0, fixtureModule.quiz);
+    state = next(state, fixtureModule.quiz);
+    
+    const ctx = {
+      glossary: {},
+      showSummary: false,
+      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => {}, onBackToModule: () => {}, onOpenModule: () => {} }
+    };
+    
+    const el = renderQuiz(fixtureModule, state, ctx);
+    const pre = el.querySelector('pre.quiz-evidence');
+    expect(pre.textContent).toContain('Packet loss: 15%');
+  });
+
+  it('does NOT render evidence if only evidence.content is provided', () => {
+    const badModule = {
+      id: 'm0',
+      title: 'Test',
+      quiz: [{
+        id: 'q1',
+        tier: 'reading',
+        prompt: 'Question?',
+        evidence: { type: 'text', content: 'This should not appear' },
+        options: [{ id: 'a', text: 'Answer', note: 'Note' }],
+        correctIndex: 0
+      }]
+    };
+    
+    const state = createQuizState(badModule.quiz);
+    const ctx = {
+      glossary: {},
+      showSummary: false,
+      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => {}, onBackToModule: () => {}, onOpenModule: () => {} }
+    };
+    
+    const el = renderQuiz(badModule, state, ctx);
+    const pre = el.querySelector('pre.quiz-evidence');
+    expect(pre).toBeNull();
+  });
+});
+
+// ─── Feedback Content ─────────────────────────────────────────────────────────
+
+describe('renderQuiz — feedback contains notes', () => {
+  it('feedback contains chosen option note', () => {
+    let state = createQuizState(fixtureModule.quiz);
+    state = answer(state, 1, fixtureModule.quiz); // Wrong answer
+    
+    const ctx = {
+      glossary: {},
+      showSummary: false,
+      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => {}, onBackToModule: () => {}, onOpenModule: () => {} }
+    };
+    
+    const el = renderQuiz(fixtureModule, state, ctx);
+    const feedback = el.querySelector('[data-quiz-feedback]');
+    expect(feedback.textContent).toContain('No, that is not what NAT stands for.');
+  });
+
+  it('feedback contains correct option note when answer is wrong', () => {
+    let state = createQuizState(fixtureModule.quiz);
+    state = answer(state, 1, fixtureModule.quiz); // Wrong answer
+    
+    const ctx = {
+      glossary: {},
+      showSummary: false,
+      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => {}, onBackToModule: () => {}, onOpenModule: () => {} }
+    };
+    
+    const el = renderQuiz(fixtureModule, state, ctx);
+    const feedback = el.querySelector('[data-quiz-feedback]');
+    expect(feedback.textContent).toContain('Correct! NAT translates addresses.');
+  });
+
+  it('feedback does NOT contain correct option note when answer is correct', () => {
+    let state = createQuizState(fixtureModule.quiz);
+    state = answer(state, 0, fixtureModule.quiz); // Correct answer
+    
+    const ctx = {
+      glossary: {},
+      showSummary: false,
+      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => {}, onBackToModule: () => {}, onOpenModule: () => {} }
+    };
+    
+    const el = renderQuiz(fixtureModule, state, ctx);
+    const feedback = el.querySelector('[data-quiz-feedback]');
+    // Should have verdict and chosen note
+    expect(feedback.textContent).toContain('Correct.');
+    expect(feedback.textContent).toContain('Correct! NAT translates addresses.');
+    // Should NOT repeat other options' notes
+    expect(feedback.textContent).not.toContain('No, that is not what NAT stands for.');
+  });
+});
+
+// ─── Context Safety ───────────────────────────────────────────────────────────
+
+describe('renderQuiz — context safety', () => {
+  it('does not throw when ctx is undefined', () => {
+    const state = createQuizState(fixtureModule.quiz);
+    
+    expect(() => renderQuiz(fixtureModule, state, undefined)).not.toThrow();
+  });
+
+  it('does not throw when ctx.handlers is undefined', () => {
+    const state = createQuizState(fixtureModule.quiz);
+    const ctx = { glossary: {}, showSummary: false };
+    
+    expect(() => renderQuiz(fixtureModule, state, ctx)).not.toThrow();
+  });
+
+  it('renders message when ctx is undefined', () => {
+    const state = createQuizState(fixtureModule.quiz);
+    
+    const el = renderQuiz(fixtureModule, state, undefined);
+    expect(el.textContent).toContain('Quiz configuration missing');
   });
 });
