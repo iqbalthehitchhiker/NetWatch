@@ -41,7 +41,7 @@ export function renderBlock(block, ctx) {
  * @param {Object} ctx - context { glossary, onOpenModule }
  * @returns {DocumentFragment}
  */
-function renderInline(text, ctx) {
+export function renderInline(text, ctx) {
   const fragment = document.createDocumentFragment();
   
   if (!text) {
