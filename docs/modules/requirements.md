@@ -4,7 +4,7 @@
 
 This feature adds a series of short reading modules to NetWatch for students who have no teacher and no networking background. Each module teaches one idea about network monitoring in plain text, with annotated screenshots of NetWatch components and of real open-source monitoring tools, and ends with an ungraded quiz. Students can see which modules they have read and completed.
 
-Modules are a third entry path from the landing page, alongside Teach Mode and Quiz Mode. They require no login. They do not affect Quiz Mode attempts, scores or the leaderboard.
+Modules are reached from the enabled "Learn" tab in the global navbar tab row, shown wherever the tab row is shown. They require no login. They do not affect Quiz Mode attempts, scores or the leaderboard.
 
 Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare students for it. They do not replace the Explain_Panel or Skill cards. Scope is network monitoring and diagnosis only; general cybersecurity is out of scope.
 
@@ -33,13 +33,14 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 
 #### Acceptance Criteria
 
-1. THE Landing Page SHALL present three top-level paths: the two existing paths and a third labelled "Start with the basics" (Modules), each with a description of no more than 30 words. This amends Requirement 1 of the existing document.
-2. WHEN the student activates "Start with the basics", THE NetWatch SHALL show the Module_List_Screen without a login.
+1. THE enabled "Learn" tab in the global navbar tab row SHALL be shown wherever the tab row is shown, and SHALL open the Module_List_Screen without a login. The landing hero CTAs remain unchanged.
+2. THE Module_List_Screen SHALL be reachable from any non-simulation screen.
 3. THE Module_List_Screen SHALL list Modules in the recommended order, showing title, one-sentence summary, estimated minutes and progress state for each.
 4. THE student SHALL be able to open any Module in any order. THE NetWatch SHALL NOT lock Modules behind earlier ones.
 5. WHEN a Module is open, THE Module_Viewer SHALL provide "Previous", "Next" and "Back to list" actions.
-6. WHILE a Quiz Mode simulation is running, THE NetWatch SHALL NOT display links to Modules.
-7. THE Skill Select screen SHALL include a visible link to the Module_List_Screen for students who are new to the topic.
+6. WHILE a simulation is running, THE Learn tab and module links SHALL NOT be reachable.
+7. ~~Removed, superseded by 1.1~~
+8. WHILE a modules screen is visible, THE Learn tab SHALL have aria-current="page", other tabs SHALL NOT, and the Learn tab SHALL be a focusable control, NOT aria-disabled.
 
 ---
 

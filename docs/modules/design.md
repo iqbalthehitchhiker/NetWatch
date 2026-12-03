@@ -14,8 +14,8 @@ Learning Modules add a reading-and-practice path in front of Teach Mode. The des
 
 ### Decisions that adjust the requirements
 
-1. **Landing entry (Req 1.1):** the hero already has two primary buttons. The third path is a secondary text link below them ("New to network monitoring? Start with the basics") plus a one-line description, not a third button of equal weight.
-2. **Popup links (Req 7.1) move to phase 2.** Following a link from the Explain Panel would leave a running Teach simulation, and `goToLanding()` stops timers and clears `simState`. Phase 1 links come from the landing page, the Skill Select screen and skill/course cards. Phase 2 adds term chips in the Explain Panel that open the module in an overlay, so the simulation keeps running.
+1. **Entry point (Req 1.1):** modules are reached from the enabled "Learn" tab in the global navbar tab row, shown wherever the tab row is shown. The landing hero CTAs remain unchanged.
+2. **Popup links (Req 7.1) move to phase 2.** Following a link from the Explain Panel would leave a running Teach simulation, and `goToLanding()` stops timers and clears `simState`. Phase 1 links come from the Learn tab. Phase 2 adds term chips in the Explain Panel that open the module in an overlay, so the simulation keeps running.
 3. **Figure manifest (Req 3.6) is derived** from the module data by a test, so there is no separate file to keep in sync.
 
 ---
@@ -41,13 +41,17 @@ The Express server serves the repo root as static files, so `public/modules/` wo
 ### Screen flow
 
 ```
-Landing ──"Start with the basics"──────────► #screen-modules [list]
-Skill Select ──"New to this? Start here"───► #screen-modules [list]
+Landing ──Learn tab──────────────────────────► #screen-modules [list]
+Skill Select ──Learn tab─────────────────────► #screen-modules [list]
 [list] ──open──► [viewer] ──"Take the quiz"──► [quiz] ──"Next module"──► [viewer]
 [list] / [viewer] ──Back──► the screen it was opened from
 ```
 
 One screen, `#screen-modules`, with three sub-views (list, viewer, quiz), toggled the way `#screen-select` toggles `#lesson-grid` and `#skill-grid`. A module-level variable `_modulesReturnTo` ('landing' or 'skills') records where Back goes.
+
+### Navbar integration
+
+The Learn tab uses inline `onclick="openModules()"` (like the logo), NOT a handler in `src/nav-active.js` (that file returns early when IntersectionObserver is missing). Active state is set from `app.js`.
 
 ---
 

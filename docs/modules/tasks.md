@@ -2,7 +2,8 @@
 
 ## Implementation Status
 
-- **Tasks 0-9**: ⬜ Not started
+- **Task 0**: ✓ Done
+- **Tasks 1-9**: ⬜ Not started
 - Phase 1 (release 1): Tasks 0-8 (infrastructure plus Modules 0-2)
 - Phase 2 (later): Task 9 (Modules 3-8, Explain Panel links)
 
@@ -82,18 +83,25 @@ Dependency order: licence and docs → content contract and tests → pure logic
     - `openModules(returnTo)`, `openModule(id)`, `closeModules()`, `_modulesReturnTo`; export through the `Object.assign(window, …)` block
     - Add `#screen-modules` to the hide list in `goToLanding()`
     - Mirror `proceedToTeach`: set `nw_intro_seen`, hide landing
+    - Enable the Learn tab and set its active state (aria-current="page") when on modules screen; clear active state when navigating away
     - Check `updateGlobalNav()` and `handleLogoClick()` still behave on the new screen
-    - _Requirements: 1.2, 1.4, 1.5, 10.1, 10.2_
+    - _Requirements: 1.2, 1.4, 1.5, 1.8, 10.1, 10.2_
   - [ ] 4.3 Screen tests (JSDOM, following `mode-behavior.test.js`) [M]
     - Property 7: no `fetch` calls; Property 8: `#screen-modules` hidden after `goToLanding()`
     - _Requirements: 10.2, 10.3_
+  - [ ] 4.4 Write tests for the Learn tab [M]
+    - Learn tab is enabled (not aria-disabled) when modules screen is not active
+    - Learn tab has aria-current="page" when modules screen is visible
+    - Learn tab active state is cleared by `goToLanding()`
+    - Learn tab is not rendered during a running simulation
+    - Follow patterns in `tests/global-nav.test.js`
+    - _Requirements: 1.6, 1.8_
 
 - [ ] 5. Entry points
-  - [ ] 5.1 Landing page [S]
-    - Secondary link under the two hero CTAs ("New to network monitoring? Start with the basics") with a one-line description
-    - _Requirements: 1.1_
-  - [ ] 5.2 Skill Select screen link [S]
-    - _Requirements: 1.7_
+  - [ ] 5.1 Enable the Learn tab [S]
+    - Change the Learn tab from a disabled `<span>` with aria-disabled="true" and title="Coming soon" to a focusable control with `onclick="openModules()"`
+    - _Requirements: 1.1, 1.8_
+  - [ ] 5.2 ~~Removed~~
   - [ ] 5.3 Skill and course cards [M]
     - "Prepare with" links derived by scanning `prepares`; edit `renderSkillSelect()`
     - _Requirements: 7.2, 7.3_
