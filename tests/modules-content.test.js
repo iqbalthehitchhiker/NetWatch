@@ -8,74 +8,40 @@
 import { describe, it, expect } from 'vitest';
 import { MODULES, GLOSSARY } from '../src/modules-content.js';
 import { SKILLS, LESSONS } from '../src/lessons.js';
-import { existsSync } from 'fs';
+import { existsSync, statSync, readFileSync } from 'fs';
 import { resolve } from 'path';
-import { readFileSync } from 'fs';
+import { validateModule } from './helpers/validate-module.js';
 
-// ─── Property 1: Unique IDs and References ───────────────────────────────────
+// ─── Real MODULES Validation ──────────────────────────────────────────────────
 
-describe('MODULES — unique IDs', () => {
+describe('MODULES — validation with validateModule', () => {
+  const skillIds = SKILLS.map(s => s.id);
+  const lessonIds = LESSONS.map(l => l.id);
+  const termIds = Object.keys(GLOSSARY);
+  const attributionsPath = resolve('ATTRIBUTIONS.md');
+  const attributionsText = existsSync(attributionsPath) 
+    ? readFileSync(attributionsPath, 'utf-8')
+    : '';
+  
+  const ctx = {
+    skillIds,
+    lessonIds,
+    termIds,
+    attributionsText,
+    fileExists: (path) => existsSync(resolve(path)),
+    fileSize: (path) => {
+      try {
+        return statSync(resolve(path)).size;
+      } catch {
+        return 0;
+      }
+    },
+  };
+
   it('has unique module IDs', () => {
     const ids = MODULES.map(m => m.id);
     const duplicates = ids.filter((id, idx) => ids.indexOf(id) !== idx);
-    expect(duplicates, `Duplicate module IDs found: ${duplicates.join(', ')}`).toHaveLength(0);
-  });
-});
-
-describe('MODULES — reference integrity', () => {
-  it('every prepares.skills reference resolves', () => {
-    const skillIds = SKILLS.map(s => s.id);
-    const missing = [];
-    
-    for (const module of MODULES) {
-      if (module.prepares?.skills) {
-        for (const skillId of module.prepares.skills) {
-          if (!skillIds.includes(skillId)) {
-            missing.push(`${module.id} -> skill:${skillId}`);
-          }
-        }
-      }
-    }
-    
-    expect(missing, `Broken skill references:\n${missing.join('\n')}`).toHaveLength(0);
-  });
-
-  it('every prepares.lessons reference resolves', () => {
-    const lessonIds = LESSONS.map(l => l.id);
-    const missing = [];
-    
-    for (const module of MODULES) {
-      if (module.prepares?.lessons) {
-        for (const lessonId of module.prepares.lessons) {
-          if (!lessonIds.includes(lessonId)) {
-            missing.push(`${module.id} -> lesson:${lessonId}`);
-          }
-        }
-      }
-    }
-    
-    expect(missing, `Broken lesson references:\n${missing.join('\n')}`).toHaveLength(0);
-  });
-
-  it('every {{term:id}} reference resolves', () => {
-    const termIds = Object.keys(GLOSSARY);
-    const missing = [];
-    
-    for (const module of MODULES) {
-      for (const section of module.sections) {
-        const text = section.text || '';
-        const matches = text.matchAll(/\{\{term:(\w+)\}\}/g);
-        
-        for (const match of matches) {
-          const termId = match[1];
-          if (!termIds.includes(termId)) {
-            missing.push(`${module.id} -> term:${termId}`);
-          }
-        }
-      }
-    }
-    
-    expect(missing, `Broken glossary term references:\n${missing.join('\n')}`).toHaveLength(0);
+    expect(duplicates, `Duplicate module IDs: ${duplicates.join(', ')}`).toHaveLength(0);
   });
 
   it('every GLOSSARY.moduleId reference resolves', () => {
@@ -90,329 +56,370 @@ describe('MODULES — reference integrity', () => {
     
     expect(missing, `Broken glossary module references:\n${missing.join('\n')}`).toHaveLength(0);
   });
+
+  for (const module of MODULES) {
+    it(`validates module: ${module.id}`, () => {
+      const errors = validateModule(module, ctx);
+      expect(errors, `Validation errors:\n${errors.join('\n')}`).toEqual([]);
+    });
+  }
 });
 
-// ─── Property 2: Quiz Shape ──────────────────────────────────────────────────
+// ─── Fixture-Based Validation Tests ───────────────────────────────────────────
 
-describe('MODULES — quiz structure', () => {
-  it('each module has 3 to 5 questions', () => {
-    const invalid = [];
-    
-    for (const module of MODULES) {
-      const count = module.quiz.length;
-      if (count < 3 || count > 5) {
-        invalid.push(`${module.id}: ${count} questions`);
-      }
-    }
-    
-    expect(invalid, `Invalid question counts:\n${invalid.join('\n')}`).toHaveLength(0);
-  });
+describe('validateModule — fixtures', () => {
+  const baseCtx = {
+    skillIds: ['skill1'],
+    lessonIds: ['lesson1'],
+    termIds: ['term1'],
+    attributionsText: '| Tool | Version |\n|------|--------|\n| TestTool | 1.0 |',
+    fileExists: () => true,
+    fileSize: () => 100 * 1024, // 100 KB
+  };
 
-  it('each module has at least one question above recall tier', () => {
-    const invalid = [];
-    
-    for (const module of MODULES) {
-      const hasAdvanced = module.quiz.some(q => q.tier === 'reading' || q.tier === 'synthesis');
-      if (!hasAdvanced) {
-        invalid.push(module.id);
-      }
-    }
-    
-    expect(invalid, `Modules with no reading/synthesis questions:\n${invalid.join('\n')}`).toHaveLength(0);
-  });
-
-  it('each question has unique IDs within its module', () => {
-    const invalid = [];
-    
-    for (const module of MODULES) {
-      const qIds = module.quiz.map(q => q.id);
-      const duplicates = qIds.filter((id, idx) => qIds.indexOf(id) !== idx);
-      if (duplicates.length > 0) {
-        invalid.push(`${module.id}: duplicate question IDs ${duplicates.join(', ')}`);
-      }
-    }
-    
-    expect(invalid, `Duplicate question IDs:\n${invalid.join('\n')}`).toHaveLength(0);
-  });
-
-  it('each question correctIndex is in range', () => {
-    const invalid = [];
-    
-    for (const module of MODULES) {
-      for (const q of module.quiz) {
-        if (q.correctIndex < 0 || q.correctIndex >= q.options.length) {
-          invalid.push(`${module.id}.${q.id}: correctIndex ${q.correctIndex} out of range (0-${q.options.length - 1})`);
-        }
-      }
-    }
-    
-    expect(invalid, `Invalid correctIndex values:\n${invalid.join('\n')}`).toHaveLength(0);
-  });
-
-  it('every question option has a non-empty note', () => {
-    const invalid = [];
-    
-    for (const module of MODULES) {
-      for (const q of module.quiz) {
-        for (const opt of q.options) {
-          if (!opt.note || opt.note.trim().length === 0) {
-            invalid.push(`${module.id}.${q.id}.${opt.id}: missing note`);
-          }
-        }
-      }
-    }
-    
-    expect(invalid, `Options without notes:\n${invalid.join('\n')}`).toHaveLength(0);
-  });
-});
-
-// ─── Property 10: Figures and Credits ────────────────────────────────────────
-
-describe('MODULES — figures', () => {
-  it('every figure file exists', () => {
-    const missing = [];
-    
-    for (const module of MODULES) {
-      for (const section of module.sections) {
-        if (section.type === 'figure') {
-          // Convert /public/... to public/... for file system check
-          const filePath = resolve(section.src.replace(/^\/public\//, 'public/'));
-          if (!existsSync(filePath)) {
-            missing.push(`${module.id}: ${section.src}`);
-          }
-        }
-      }
-      
-      // Check evidence figures in quiz
-      for (const q of module.quiz) {
-        if (q.evidence?.type === 'figure' && q.evidence.src) {
-          const filePath = resolve(q.evidence.src.replace(/^\/public\//, 'public/'));
-          if (!existsSync(filePath)) {
-            missing.push(`${module.id}.${q.id}: ${q.evidence.src}`);
-          }
-        }
-      }
-    }
-    
-    expect(missing, `Missing figure files:\n${missing.join('\n')}`).toHaveLength(0);
-  });
-
-  it('every figure has alt text', () => {
-    const missing = [];
-    
-    for (const module of MODULES) {
-      for (const section of module.sections) {
-        if (section.type === 'figure') {
-          if (!section.alt || section.alt.trim().length === 0) {
-            missing.push(`${module.id}: ${section.src}`);
-          }
-        }
-      }
-      
-      // Check evidence figures
-      for (const q of module.quiz) {
-        if (q.evidence?.type === 'figure' && (!q.evidence.alt || q.evidence.alt.trim().length === 0)) {
-          missing.push(`${module.id}.${q.id}: ${q.evidence.src}`);
-        }
-      }
-    }
-    
-    expect(missing, `Figures without alt text:\n${missing.join('\n')}`).toHaveLength(0);
-  });
-
-  it('every credited tool appears in ATTRIBUTIONS.md', () => {
-    const attributionsPath = resolve('ATTRIBUTIONS.md');
-    const attributionsText = existsSync(attributionsPath) 
-      ? readFileSync(attributionsPath, 'utf-8')
-      : '';
-    
-    const missing = [];
-    
-    for (const module of MODULES) {
-      for (const section of module.sections) {
-        if (section.type === 'figure' && section.credit) {
-          const toolName = section.credit.tool;
-          // Check if tool name appears in the table (not in header)
-          const lines = attributionsText.split('\n').slice(4); // Skip header + separator
-          const found = lines.some(line => line.includes(toolName));
-          
-          if (!found) {
-            missing.push(`${module.id}: ${toolName}`);
-          }
-        }
-      }
-    }
-    
-    expect(missing, `Tools missing from ATTRIBUTIONS.md:\n${missing.join('\n')}`).toHaveLength(0);
-  });
-});
-
-// ─── Module Metadata ──────────────────────────────────────────────────────────
-
-describe('MODULES — metadata', () => {
-  it('each module has estimatedMinutes between 3 and 10', () => {
-    const invalid = [];
-    
-    for (const module of MODULES) {
-      const mins = module.estimatedMinutes;
-      if (mins < 3 || mins > 10) {
-        invalid.push(`${module.id}: ${mins} minutes`);
-      }
-    }
-    
-    expect(invalid, `Invalid estimatedMinutes:\n${invalid.join('\n')}`).toHaveLength(0);
-  });
-
-  it('each module has 2 to 5 takeaways', () => {
-    const invalid = [];
-    
-    for (const module of MODULES) {
-      const count = module.takeaways.length;
-      if (count < 2 || count > 5) {
-        invalid.push(`${module.id}: ${count} takeaways`);
-      }
-    }
-    
-    expect(invalid, `Invalid takeaway counts:\n${invalid.join('\n')}`).toHaveLength(0);
-  });
-
-  it('each module goal starts with "By the end you will be able to"', () => {
-    const invalid = [];
-    
-    for (const module of MODULES) {
-      if (!module.goal.startsWith('By the end you will be able to')) {
-        invalid.push(`${module.id}: "${module.goal.substring(0, 50)}..."`);
-      }
-    }
-    
-    expect(invalid, `Invalid goal format:\n${invalid.join('\n')}`).toHaveLength(0);
-  });
-});
-
-// ─── Schema Validation Against Test Fixtures ──────────────────────────────────
-
-describe('Schema validation — positive case', () => {
   it('accepts a valid module', () => {
-    const validModule = {
+    const valid = {
       id: 'test-valid',
-      title: 'Test Module',
+      title: 'Valid Module',
       summary: 'A valid test module.',
       estimatedMinutes: 5,
-      goal: 'By the end you will be able to understand testing.',
-      prepares: { skills: [], lessons: [] },
+      goal: 'By the end you will be able to test modules.',
+      prepares: { skills: ['skill1'], lessons: ['lesson1'] },
       sections: [
         { type: 'h', text: 'Heading' },
-        { type: 'p', text: 'Paragraph' },
+        { type: 'p', text: 'Text with {{term:term1}}' },
+        { type: 'list', items: ['Item 1', 'Item 2'] },
       ],
-      takeaways: ['First takeaway', 'Second takeaway'],
+      takeaways: ['Takeaway 1', 'Takeaway 2'],
       quiz: [
         {
           id: 'q1',
           tier: 'recall',
-          prompt: 'What is this?',
+          prompt: 'Question 1',
           options: [
-            { id: 'a', text: 'Option A', note: 'Correct.' },
-            { id: 'b', text: 'Option B', note: 'Wrong.' },
-            { id: 'c', text: 'Option C', note: 'Wrong.' },
+            { id: 'a', text: 'Option A', note: 'Note A' },
+            { id: 'b', text: 'Option B', note: 'Note B' },
           ],
           correctIndex: 0,
         },
         {
           id: 'q2',
           tier: 'reading',
-          prompt: 'Why?',
+          prompt: 'Question 2',
           options: [
-            { id: 'a', text: 'Option A', note: 'Wrong.' },
-            { id: 'b', text: 'Option B', note: 'Correct.' },
+            { id: 'a', text: 'Option A', note: 'Note A' },
+            { id: 'b', text: 'Option B', note: 'Note B' },
           ],
           correctIndex: 1,
         },
         {
           id: 'q3',
           tier: 'synthesis',
-          prompt: 'How?',
+          prompt: 'Question 3',
           options: [
-            { id: 'a', text: 'Option A', note: 'Wrong.' },
-            { id: 'b', text: 'Option B', note: 'Correct.' },
+            { id: 'a', text: 'Option A', note: 'Note A' },
+            { id: 'b', text: 'Option B', note: 'Note B' },
           ],
-          correctIndex: 1,
+          correctIndex: 0,
         },
       ],
     };
-
-    // Run all checks that apply to modules
-    expect(validModule.quiz.length).toBeGreaterThanOrEqual(3);
-    expect(validModule.quiz.length).toBeLessThanOrEqual(5);
-    expect(validModule.quiz.some(q => q.tier === 'reading' || q.tier === 'synthesis')).toBe(true);
-    expect(validModule.estimatedMinutes).toBeGreaterThanOrEqual(3);
-    expect(validModule.estimatedMinutes).toBeLessThanOrEqual(10);
-    expect(validModule.takeaways.length).toBeGreaterThanOrEqual(2);
-    expect(validModule.takeaways.length).toBeLessThanOrEqual(5);
-    expect(validModule.goal.startsWith('By the end you will be able to')).toBe(true);
     
-    for (const q of validModule.quiz) {
-      expect(q.correctIndex).toBeGreaterThanOrEqual(0);
-      expect(q.correctIndex).toBeLessThan(q.options.length);
-      for (const opt of q.options) {
-        expect(opt.note.trim().length).toBeGreaterThan(0);
-      }
-    }
-  });
-});
-
-describe('Schema validation — negative cases', () => {
-  it('rejects module with too few questions', () => {
-    const invalidModule = {
-      id: 'test-invalid-quiz',
-      quiz: [
-        { id: 'q1', tier: 'recall', prompt: 'Q1', options: [{ id: 'a', text: 'A', note: 'N' }], correctIndex: 0 },
-        { id: 'q2', tier: 'recall', prompt: 'Q2', options: [{ id: 'a', text: 'A', note: 'N' }], correctIndex: 0 },
-      ],
-    };
-
-    expect(invalidModule.quiz.length).toBeLessThan(3);
-  });
-
-  it('rejects module with no advanced questions', () => {
-    const invalidModule = {
-      quiz: [
-        { id: 'q1', tier: 'recall', prompt: 'Q1', options: [{ id: 'a', text: 'A', note: 'N' }], correctIndex: 0 },
-        { id: 'q2', tier: 'recall', prompt: 'Q2', options: [{ id: 'a', text: 'A', note: 'N' }], correctIndex: 0 },
-        { id: 'q3', tier: 'recall', prompt: 'Q3', options: [{ id: 'a', text: 'A', note: 'N' }], correctIndex: 0 },
-      ],
-    };
-
-    expect(invalidModule.quiz.some(q => q.tier === 'reading' || q.tier === 'synthesis')).toBe(false);
-  });
-
-  it('rejects question with correctIndex out of range', () => {
-    const invalidQuestion = {
-      id: 'q1',
-      options: [
-        { id: 'a', text: 'A', note: 'N' },
-        { id: 'b', text: 'B', note: 'N' },
-      ],
-      correctIndex: 5,
-    };
-
-    expect(invalidQuestion.correctIndex >= invalidQuestion.options.length).toBe(true);
-  });
-
-  it('rejects option without a note', () => {
-    const invalidOption = { id: 'a', text: 'Option', note: '' };
-    expect(invalidOption.note.trim().length).toBe(0);
-  });
-
-  it('rejects module with invalid estimatedMinutes', () => {
-    const invalid1 = { estimatedMinutes: 2 };
-    const invalid2 = { estimatedMinutes: 15 };
-    
-    expect(invalid1.estimatedMinutes < 3).toBe(true);
-    expect(invalid2.estimatedMinutes > 10).toBe(true);
+    const errors = validateModule(valid, baseCtx);
+    expect(errors).toEqual([]);
   });
 
   it('rejects module with wrong goal format', () => {
-    const invalidModule = { goal: 'Learn about networking' };
-    expect(invalidModule.goal.startsWith('By the end you will be able to')).toBe(false);
+    const invalid = { ...createMinimalModule(), goal: 'Learn things' };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('By the end you will be able to'))).toBe(true);
+  });
+
+  it('rejects module with estimatedMinutes < 3', () => {
+    const invalid = { ...createMinimalModule(), estimatedMinutes: 2 };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('estimatedMinutes'))).toBe(true);
+  });
+
+  it('rejects module with estimatedMinutes > 10', () => {
+    const invalid = { ...createMinimalModule(), estimatedMinutes: 15 };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('estimatedMinutes'))).toBe(true);
+  });
+
+  it('rejects module with < 2 takeaways', () => {
+    const invalid = { ...createMinimalModule(), takeaways: ['One'] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('2-5 takeaways'))).toBe(true);
+  });
+
+  it('rejects module with > 5 takeaways', () => {
+    const invalid = { ...createMinimalModule(), takeaways: ['1', '2', '3', '4', '5', '6'] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('2-5 takeaways'))).toBe(true);
+  });
+
+  it('rejects quiz with < 3 questions', () => {
+    const invalid = { ...createMinimalModule(), quiz: [createQuestion('q1', 'recall'), createQuestion('q2', 'reading')] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('3-5 questions'))).toBe(true);
+  });
+
+  it('rejects quiz with > 5 questions', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        createQuestion('q1', 'recall'),
+        createQuestion('q2', 'reading'),
+        createQuestion('q3', 'recall'),
+        createQuestion('q4', 'recall'),
+        createQuestion('q5', 'recall'),
+        createQuestion('q6', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('3-5 questions'))).toBe(true);
+  });
+
+  it('rejects quiz with no reading/synthesis questions', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        createQuestion('q1', 'recall'),
+        createQuestion('q2', 'recall'),
+        createQuestion('q3', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('reading or synthesis'))).toBe(true);
+  });
+
+  it('rejects question with invalid tier', () => {
+    const invalid = { ...createMinimalModule(), quiz: [{ ...createQuestion('q1', 'invalid'), tier: 'invalid' }, createQuestion('q2', 'reading'), createQuestion('q3', 'recall')] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('invalid tier'))).toBe(true);
+  });
+
+  it('rejects question with duplicate id', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        createQuestion('q1', 'recall'),
+        createQuestion('q1', 'reading'),
+        createQuestion('q2', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('Duplicate question id'))).toBe(true);
+  });
+
+  it('rejects question with empty prompt', () => {
+    const invalid = { ...createMinimalModule(), quiz: [{ ...createQuestion('q1', 'recall'), prompt: '' }, createQuestion('q2', 'reading'), createQuestion('q3', 'recall')] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('empty prompt'))).toBe(true);
+  });
+
+  it('rejects question with < 2 options', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        { ...createQuestion('q1', 'recall'), options: [{ id: 'a', text: 'A', note: 'N' }] },
+        createQuestion('q2', 'reading'),
+        createQuestion('q3', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('at least 2 options'))).toBe(true);
+  });
+
+  it('rejects option with duplicate id', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        {
+          ...createQuestion('q1', 'recall'),
+          options: [
+            { id: 'a', text: 'A', note: 'N' },
+            { id: 'a', text: 'B', note: 'M' },
+          ],
+        },
+        createQuestion('q2', 'reading'),
+        createQuestion('q3', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('duplicate option id'))).toBe(true);
+  });
+
+  it('rejects option with empty note', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        {
+          ...createQuestion('q1', 'recall'),
+          options: [
+            { id: 'a', text: 'A', note: '' },
+            { id: 'b', text: 'B', note: 'N' },
+          ],
+        },
+        createQuestion('q2', 'reading'),
+        createQuestion('q3', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('empty note'))).toBe(true);
+  });
+
+  it('rejects correctIndex out of range', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        { ...createQuestion('q1', 'recall'), correctIndex: 5 },
+        createQuestion('q2', 'reading'),
+        createQuestion('q3', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('out of range'))).toBe(true);
+  });
+
+  it('rejects section with invalid type', () => {
+    const invalid = { ...createMinimalModule(), sections: [{ type: 'invalid', text: 'Text' }] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('invalid type'))).toBe(true);
+  });
+
+  it('rejects list without items array', () => {
+    const invalid = { ...createMinimalModule(), sections: [{ type: 'list' }] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('must have items array'))).toBe(true);
+  });
+
+  it('rejects figure with non-/public/modules/ src', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{ type: 'figure', src: 'http://example.com/img.png', alt: 'Alt', caption: 'Caption' }],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('must start with /public/modules/'))).toBe(true);
+  });
+
+  it('rejects figure with missing file', () => {
+    const ctx = { ...baseCtx, fileExists: () => false };
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{ type: 'figure', src: '/public/modules/test/img.png', alt: 'Alt', caption: 'Caption' }],
+    };
+    const errors = validateModule(invalid, ctx);
+    expect(errors.some(e => e.includes('does not exist'))).toBe(true);
+  });
+
+  it('rejects figure > 300 KB', () => {
+    const ctx = { ...baseCtx, fileSize: () => 400 * 1024 };
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{ type: 'figure', src: '/public/modules/test/img.png', alt: 'Alt', caption: 'Caption' }],
+    };
+    const errors = validateModule(invalid, ctx);
+    expect(errors.some(e => e.includes('too large'))).toBe(true);
+  });
+
+  it('rejects figure without alt', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{ type: 'figure', src: '/public/modules/test/img.png', alt: '', caption: 'Caption' }],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('missing alt'))).toBe(true);
+  });
+
+  it('rejects figure without caption', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{ type: 'figure', src: '/public/modules/test/img.png', alt: 'Alt', caption: '' }],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('missing caption'))).toBe(true);
+  });
+
+  it('rejects credit without tool', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{
+        type: 'figure',
+        src: '/public/modules/test/img.png',
+        alt: 'Alt',
+        caption: 'Caption',
+        credit: { version: '1.0', url: 'http://example.com' },
+      }],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('missing tool'))).toBe(true);
+  });
+
+  it('rejects credit tool not in ATTRIBUTIONS', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{
+        type: 'figure',
+        src: '/public/modules/test/img.png',
+        alt: 'Alt',
+        caption: 'Caption',
+        credit: { tool: 'UnknownTool', version: '1.0', url: 'http://example.com' },
+      }],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('not found in ATTRIBUTIONS'))).toBe(true);
+  });
+
+  it('rejects unknown term reference', () => {
+    const invalid = { ...createMinimalModule(), sections: [{ type: 'p', text: 'Text with {{term:unknown}}' }] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('unknown term'))).toBe(true);
+  });
+
+  it('rejects unknown skill reference', () => {
+    const invalid = { ...createMinimalModule(), prepares: { skills: ['unknown'], lessons: [] } };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('unknown skill'))).toBe(true);
+  });
+
+  it('rejects unknown lesson reference', () => {
+    const invalid = { ...createMinimalModule(), prepares: { skills: [], lessons: ['unknown'] } };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('unknown lesson'))).toBe(true);
   });
 });
+
+// ─── Helper Functions ─────────────────────────────────────────────────────────
+
+function createMinimalModule() {
+  return {
+    id: 'test-module',
+    title: 'Test',
+    summary: 'Test module.',
+    estimatedMinutes: 5,
+    goal: 'By the end you will be able to test.',
+    prepares: { skills: [], lessons: [] },
+    sections: [{ type: 'p', text: 'Text' }],
+    takeaways: ['Takeaway 1', 'Takeaway 2'],
+    quiz: [
+      createQuestion('q1', 'recall'),
+      createQuestion('q2', 'reading'),
+      createQuestion('q3', 'synthesis'),
+    ],
+  };
+}
+
+function createQuestion(id, tier) {
+  return {
+    id,
+    tier,
+    prompt: `Question ${id}`,
+    options: [
+      { id: 'a', text: 'Option A', note: 'Note A' },
+      { id: 'b', text: 'Option B', note: 'Note B' },
+    ],
+    correctIndex: 0,
+  };
+}
