@@ -11,7 +11,7 @@ import * as fc from 'fast-check';
 
 // Will be imported after the module is created
 let loadProgress, markOpened, setRead, recordQuiz, stateOf, resetAll;
-let createQuizState, answer, isDone, score;
+let createQuizState, answer, next, isAnswered, isDone, score;
 
 // Mock storage implementations
 const throwingStorage = {
@@ -107,6 +107,11 @@ describe('Progress — state derivation (Property 4)', () => {
     expect(stateOf(entry)).toBe('not-started');
   });
 
+  it('derives not_started when entry has no valid timestamps', () => {
+    const entry = { openedAt: '', readAt: null, quizAt: undefined };
+    expect(stateOf(entry)).toBe('not-started');
+  });
+
   it('derives in_progress when openedAt exists but no readAt or quizAt', () => {
     const entry = { openedAt: '2024-01-01T00:00:00Z' };
     expect(stateOf(entry)).toBe('in-progress');
@@ -136,23 +141,23 @@ describe('Progress — state derivation (Property 4)', () => {
     const moduleId = 'test-monotonic';
     
     // Start: not_started
-    let progress = loadProgress(storage, [moduleId]);
-    expect(stateOf(progress[moduleId])).toBe('not-started');
+    let result = loadProgress(storage, [moduleId]);
+    expect(stateOf(result.entries[moduleId])).toBe('not-started');
     
     // Open: not_started -> in_progress
     markOpened(storage, moduleId);
-    progress = loadProgress(storage, [moduleId]);
-    expect(stateOf(progress[moduleId])).toBe('in-progress');
+    result = loadProgress(storage, [moduleId]);
+    expect(stateOf(result.entries[moduleId])).toBe('in-progress');
     
     // Mark read: in_progress -> read
     setRead(storage, moduleId, true);
-    progress = loadProgress(storage, [moduleId]);
-    expect(stateOf(progress[moduleId])).toBe('read');
+    result = loadProgress(storage, [moduleId]);
+    expect(stateOf(result.entries[moduleId])).toBe('read');
     
     // Complete quiz: read -> completed
     recordQuiz(storage, moduleId, 5, 5);
-    progress = loadProgress(storage, [moduleId]);
-    expect(stateOf(progress[moduleId])).toBe('completed');
+    result = loadProgress(storage, [moduleId]);
+    expect(stateOf(result.entries[moduleId])).toBe('completed');
   });
 
   it('unmarking read on completed module gives in_progress', () => {
@@ -163,13 +168,13 @@ describe('Progress — state derivation (Property 4)', () => {
     setRead(storage, moduleId, true);
     recordQuiz(storage, moduleId, 4, 5);
     
-    let progress = loadProgress(storage, [moduleId]);
-    expect(stateOf(progress[moduleId])).toBe('completed');
+    let result = loadProgress(storage, [moduleId]);
+    expect(stateOf(result.entries[moduleId])).toBe('completed');
     
     // Unmark read
     setRead(storage, moduleId, false);
-    progress = loadProgress(storage, [moduleId]);
-    expect(stateOf(progress[moduleId])).toBe('in-progress');
+    result = loadProgress(storage, [moduleId]);
+    expect(stateOf(result.entries[moduleId])).toBe('in-progress');
   });
 });
 
@@ -181,9 +186,9 @@ describe('Progress — storage failure handling (Property 5)', () => {
     ({ loadProgress, markOpened, setRead, recordQuiz, stateOf, resetAll } = mod);
   });
 
-  it('loadProgress returns empty object when storage throws', () => {
+  it('loadProgress returns {ok:false, entries:{}} when storage throws', () => {
     const result = loadProgress(throwingStorage, ['m1', 'm2']);
-    expect(result).toEqual({});
+    expect(result).toEqual({ ok: false, entries: {} });
   });
 
   it('markOpened returns {ok: false} when storage throws', () => {
@@ -199,6 +204,14 @@ describe('Progress — storage failure handling (Property 5)', () => {
   it('recordQuiz returns {ok: false} when storage throws', () => {
     const result = recordQuiz(throwingStorage, 'test-module', 3, 5);
     expect(result).toEqual({ ok: false });
+  });
+
+  it('recordQuiz returns {ok: false} with non-integer args', () => {
+    const storage = inMemoryStorage();
+    expect(recordQuiz(storage, 'test', 3.5, 5)).toEqual({ ok: false });
+    expect(recordQuiz(storage, 'test', 3, 5.1)).toEqual({ ok: false });
+    expect(recordQuiz(storage, 'test', NaN, 5)).toEqual({ ok: false });
+    expect(recordQuiz(storage, 'test', 3, '5')).toEqual({ ok: false });
   });
 
   it('resetAll returns {ok: false} when storage throws', () => {
@@ -229,49 +242,84 @@ describe('Progress — corrupt storage (Property 6)', () => {
     const storage = inMemoryStorage();
     storage.setItem('nw_module_test', 'not-valid-json{{{');
     
-    const progress = loadProgress(storage, ['test']);
-    expect(stateOf(progress.test)).toBe('not-started');
+    const result = loadProgress(storage, ['test']);
+    expect(stateOf(result.entries.test)).toBe('not-started');
   });
 
   it('treats wrong-shape JSON as not_started', () => {
     const storage = inMemoryStorage();
     storage.setItem('nw_module_test', JSON.stringify({ invalid: 'shape' }));
     
-    const progress = loadProgress(storage, ['test']);
-    expect(stateOf(progress.test)).toBe('not-started');
+    const result = loadProgress(storage, ['test']);
+    expect(stateOf(result.entries.test)).toBe('not-started');
   });
 
   it('handles null stored value', () => {
     const storage = inMemoryStorage();
-    storage.setItem('nw_module_test', null);
+    storage.setItem('nw_module_test', 'null');
     
-    const progress = loadProgress(storage, ['test']);
-    expect(stateOf(progress.test)).toBe('not-started');
+    const result = loadProgress(storage, ['test']);
+    expect(stateOf(result.entries.test)).toBe('not-started');
   });
 
   it('handles array stored as value', () => {
     const storage = inMemoryStorage();
     storage.setItem('nw_module_test', JSON.stringify([1, 2, 3]));
     
-    const progress = loadProgress(storage, ['test']);
-    expect(stateOf(progress.test)).toBe('not-started');
+    const result = loadProgress(storage, ['test']);
+    expect(stateOf(result.entries.test)).toBe('not-started');
   });
 
   it('handles primitive stored as value', () => {
     const storage = inMemoryStorage();
     storage.setItem('nw_module_test', JSON.stringify(42));
     
-    const progress = loadProgress(storage, ['test']);
-    expect(stateOf(progress.test)).toBe('not-started');
+    const result = loadProgress(storage, ['test']);
+    expect(stateOf(result.entries.test)).toBe('not-started');
+  });
+
+  it('sanitizes entry with wrong-typed fields', () => {
+    const storage = inMemoryStorage();
+    const badEntry = {
+      openedAt: 123,  // should be string
+      readAt: true,   // should be string
+      bestCorrect: '5', // should be number
+      total: 'five',  // should be number
+      extraField: 'removed',
+    };
+    storage.setItem('nw_module_test', JSON.stringify(badEntry));
+    
+    const result = loadProgress(storage, ['test']);
+    expect(stateOf(result.entries.test)).toBe('not-started');
+  });
+
+  it('keeps valid fields and drops invalid ones', () => {
+    const storage = inMemoryStorage();
+    const mixedEntry = {
+      openedAt: '2024-01-01T00:00:00Z',
+      readAt: 123, // invalid
+      bestCorrect: 5,
+      total: '10', // invalid
+      extraField: 'removed',
+    };
+    storage.setItem('nw_module_test', JSON.stringify(mixedEntry));
+    
+    const result = loadProgress(storage, ['test']);
+    const entry = result.entries.test;
+    expect(entry.openedAt).toBe('2024-01-01T00:00:00Z');
+    expect(entry.bestCorrect).toBe(5);
+    expect(entry.readAt).toBeUndefined();
+    expect(entry.total).toBeUndefined();
+    expect(entry.extraField).toBeUndefined();
   });
 });
 
 // ─── Quiz state functions ─────────────────────────────────────────────────────
 
-describe('Quiz state — createQuizState, answer, isDone, score', () => {
+describe('Quiz state — createQuizState, answer, next, isDone, score', () => {
   beforeEach(async () => {
     const mod = await import('../src/modules.js');
-    ({ createQuizState, answer, isDone, score } = mod);
+    ({ createQuizState, answer, next, isAnswered, isDone, score } = mod);
   });
 
   it('createQuizState initializes empty state', () => {
@@ -286,17 +334,35 @@ describe('Quiz state — createQuizState, answer, isDone, score', () => {
     expect(isDone(state, quiz)).toBe(false);
   });
 
-  it('answer records the choice and advances', () => {
+  it('answer records the choice for current question only', () => {
     const quiz = [
       { id: 'q1', correctIndex: 0, options: [{}, {}] },
       { id: 'q2', correctIndex: 1, options: [{}, {}] },
     ];
     
     const state = createQuizState(quiz);
-    const next1 = answer(state, 0);
+    const next1 = answer(state, 0, quiz);
     
     expect(next1.answers).toEqual([0]);
-    expect(next1.currentIndex).toBe(1);
+    expect(next1.currentIndex).toBe(0); // Does NOT advance
+  });
+
+  it('next advances only if current question is answered', () => {
+    const quiz = [
+      { id: 'q1', correctIndex: 0, options: [{}, {}] },
+      { id: 'q2', correctIndex: 1, options: [{}, {}] },
+    ];
+    
+    let state = createQuizState(quiz);
+    
+    // Try next before answering
+    state = next(state, quiz);
+    expect(state.currentIndex).toBe(0);
+    
+    // Answer and next
+    state = answer(state, 0, quiz);
+    state = next(state, quiz);
+    expect(state.currentIndex).toBe(1);
   });
 
   it('isDone returns true after all questions answered', () => {
@@ -308,10 +374,11 @@ describe('Quiz state — createQuizState, answer, isDone, score', () => {
     let state = createQuizState(quiz);
     expect(isDone(state, quiz)).toBe(false);
     
-    state = answer(state, 0);
+    state = answer(state, 0, quiz);
     expect(isDone(state, quiz)).toBe(false);
     
-    state = answer(state, 1);
+    state = next(state, quiz);
+    state = answer(state, 1, quiz);
     expect(isDone(state, quiz)).toBe(true);
   });
 
@@ -323,51 +390,80 @@ describe('Quiz state — createQuizState, answer, isDone, score', () => {
     ];
     
     let state = createQuizState(quiz);
-    state = answer(state, 0); // correct
-    state = answer(state, 0); // wrong (correct is 1)
-    state = answer(state, 2); // correct
+    state = answer(state, 0, quiz); // correct
+    state = next(state, quiz);
+    state = answer(state, 0, quiz); // wrong (correct is 1)
+    state = next(state, quiz);
+    state = answer(state, 2, quiz); // correct
     
     const result = score(state, quiz);
     expect(result).toEqual({ correct: 2, total: 3 });
   });
 
-  it('answering twice does not regress currentIndex', () => {
+  it('answering twice does not change state', () => {
     const quiz = [
       { id: 'q1', correctIndex: 0, options: [{}, {}] },
       { id: 'q2', correctIndex: 1, options: [{}, {}] },
     ];
     
     let state = createQuizState(quiz);
-    state = answer(state, 0);
-    const idx = state.currentIndex;
+    state = answer(state, 0, quiz);
+    const before = { ...state, answers: [...state.answers] };
     
-    // Answer again (should not break)
-    state = answer(state, 1);
-    expect(state.currentIndex).toBeGreaterThanOrEqual(idx);
+    // Try to answer again
+    state = answer(state, 1, quiz);
+    expect(state).toEqual(before);
   });
 
-  it('out-of-range option index is recorded but marked wrong', () => {
+  it('out-of-range option index returns unchanged state', () => {
     const quiz = [
       { id: 'q1', correctIndex: 0, options: [{}, {}] },
     ];
     
     let state = createQuizState(quiz);
-    state = answer(state, 999); // out of range
+    const before = { ...state };
     
-    const result = score(state, quiz);
-    expect(result.correct).toBe(0);
-    expect(result.total).toBe(1);
+    state = answer(state, 999, quiz);
+    expect(state).toEqual(before);
   });
 
-  it('negative option index is recorded but marked wrong', () => {
+  it('negative option index returns unchanged state', () => {
     const quiz = [
       { id: 'q1', correctIndex: 0, options: [{}, {}] },
     ];
     
     let state = createQuizState(quiz);
-    state = answer(state, -1);
+    const before = { ...state };
     
-    const result = score(state, quiz);
-    expect(result.correct).toBe(0);
+    state = answer(state, -1, quiz);
+    expect(state).toEqual(before);
+  });
+
+  it('NaN option index returns unchanged state', () => {
+    const quiz = [
+      { id: 'q1', correctIndex: 0, options: [{}, {}] },
+    ];
+    
+    let state = createQuizState(quiz);
+    const before = { ...state };
+    
+    state = answer(state, NaN, quiz);
+    expect(state).toEqual(before);
+  });
+
+  it('answering after done returns unchanged state', () => {
+    const quiz = [
+      { id: 'q1', correctIndex: 0, options: [{}, {}] },
+    ];
+    
+    let state = createQuizState(quiz);
+    state = answer(state, 0, quiz);
+    
+    expect(isDone(state, quiz)).toBe(true);
+    
+    // Try to answer again
+    const before = { ...state, answers: [...state.answers] };
+    state = answer(state, 1, quiz);
+    expect(state).toEqual(before);
   });
 });
