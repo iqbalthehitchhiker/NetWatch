@@ -389,6 +389,161 @@ describe('validateModule — fixtures', () => {
     const errors = validateModule(invalid, baseCtx);
     expect(errors.some(e => e.includes('unknown lesson'))).toBe(true);
   });
+
+  it('rejects module with malformed structure (never throws)', () => {
+    const invalid = { quiz: 'x', sections: [null], takeaways: 5 };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.some(e => e.includes('quiz must be an array'))).toBe(true);
+    expect(errors.some(e => e.includes('takeaways must be an array'))).toBe(true);
+    expect(errors.some(e => e.includes('Section 0 is not a valid object'))).toBe(true);
+  });
+
+  it('rejects quiz with null option (never throws)', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        {
+          ...createQuestion('q1', 'recall'),
+          options: [null, { id: 'b', text: 'B', note: 'N' }],
+        },
+        createQuestion('q2', 'reading'),
+        createQuestion('q3', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('option 0 is not a valid object'))).toBe(true);
+  });
+
+  it('rejects missing estimatedMinutes', () => {
+    const invalid = { ...createMinimalModule() };
+    delete invalid.estimatedMinutes;
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('Missing estimatedMinutes'))).toBe(true);
+  });
+
+  it('rejects non-finite estimatedMinutes', () => {
+    const invalid = { ...createMinimalModule(), estimatedMinutes: NaN };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('must be a finite number'))).toBe(true);
+  });
+
+  it('rejects empty sections', () => {
+    const invalid = { ...createMinimalModule(), sections: [] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('sections must be non-empty'))).toBe(true);
+  });
+
+  it('rejects correctIndex that is not an integer', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        { ...createQuestion('q1', 'recall'), correctIndex: 1.5 },
+        createQuestion('q2', 'reading'),
+        createQuestion('q3', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('correctIndex must be an integer'))).toBe(true);
+  });
+
+  it('rejects h/p/callout without non-empty text', () => {
+    const invalid = { ...createMinimalModule(), sections: [{ type: 'h', text: '' }] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('needs non-empty text'))).toBe(true);
+  });
+
+  it('rejects list with non-string items', () => {
+    const invalid = { ...createMinimalModule(), sections: [{ type: 'list', items: ['valid', null, ''] }] };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('item 1 must be a non-empty string'))).toBe(true);
+    expect(errors.some(e => e.includes('item 2 must be a non-empty string'))).toBe(true);
+  });
+
+  it('rejects evidence type text without text', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        {
+          ...createQuestion('q1', 'reading'),
+          evidence: { type: 'text', text: '' },
+        },
+        createQuestion('q2', 'reading'),
+        createQuestion('q3', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('evidence type \'text\' needs non-empty text'))).toBe(true);
+  });
+
+  it('rejects evidence figure with invalid src', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      quiz: [
+        {
+          ...createQuestion('q1', 'reading'),
+          evidence: { type: 'figure', src: 'http://example.com/img.png', alt: 'Alt', caption: 'Caption' },
+        },
+        createQuestion('q2', 'reading'),
+        createQuestion('q3', 'recall'),
+      ],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('src must start with /public/modules/'))).toBe(true);
+  });
+
+  it('rejects credit.url that is not http(s)', () => {
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{
+        type: 'figure',
+        src: '/public/modules/test/img.png',
+        alt: 'Alt',
+        caption: 'Caption',
+        credit: { tool: 'TestTool', version: '1.0', url: 'ftp://example.com' },
+      }],
+    };
+    const errors = validateModule(invalid, baseCtx);
+    expect(errors.some(e => e.includes('credit.url must be http or https'))).toBe(true);
+  });
+
+  it('attribution lookup ignores header row', () => {
+    const ctx = {
+      ...baseCtx,
+      attributionsText: '| Tool | Version |\n|------|--------|\n| Grafana | 10.0 |',
+    };
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{
+        type: 'figure',
+        src: '/public/modules/test/img.png',
+        alt: 'Alt',
+        caption: 'Caption',
+        credit: { tool: 'Tool', version: '1.0', url: 'http://example.com' },
+      }],
+    };
+    const errors = validateModule(invalid, ctx);
+    expect(errors.some(e => e.includes('not found in ATTRIBUTIONS'))).toBe(true);
+  });
+
+  it('attribution lookup checks only first column', () => {
+    const ctx = {
+      ...baseCtx,
+      attributionsText: '| Tool | Version |\n|------|--------|\n| Grafana | 10.0 |',
+    };
+    const invalid = {
+      ...createMinimalModule(),
+      sections: [{
+        type: 'figure',
+        src: '/public/modules/test/img.png',
+        alt: 'Alt',
+        caption: 'Caption',
+        credit: { tool: '10.0', version: '1.0', url: 'http://example.com' },
+      }],
+    };
+    const errors = validateModule(invalid, ctx);
+    expect(errors.some(e => e.includes('not found in ATTRIBUTIONS'))).toBe(true);
+  });
 });
 
 // ─── Helper Functions ─────────────────────────────────────────────────────────
