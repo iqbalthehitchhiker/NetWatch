@@ -25,15 +25,20 @@ Learning Modules add a reading-and-practice path in front of Teach Mode. The des
 ### File layout
 
 ```
-src/modules-content.js     data: MODULES[], GLOSSARY{}
-src/modules.js             pure logic: progress, quiz state, state derivation (no DOM)
-src/renderers/modules.js   DOM: list, viewer, quiz
-src/app.js                 glue only: openModules(), openModule(id), closeModules(),
-                           window exports, add #screen-modules to goToLanding()'s hide list
-index.html                 #screen-modules, landing link, Skill Select link
-public/modules/<id>/*.png  figures (served at /public/modules/<id>/…)
-ATTRIBUTIONS.md            third-party figure credits
-tests/modules-content.test.js, modules-logic.test.js, modules-screen.test.js
+src/modules-content.js           data: MODULES[], GLOSSARY{}
+src/modules.js                   pure logic: progress, quiz state, state derivation (no DOM)
+src/modules-screen.js            screen controller: owns view state, injects dependencies
+src/renderers/modules.js         DOM: content blocks (h, p, list, callout, figure)
+src/renderers/modules-list.js    DOM: module list, cards, badges
+src/renderers/modules-viewer.js  DOM: viewer, navigation, mark-as-read
+src/renderers/modules-quiz.js    DOM: quiz questions, feedback, summary
+src/app.js                       glue only: openModules(), window export,
+                                 add #screen-modules to goToLanding()'s hide list
+index.html                       #screen-modules, Learn button in gnav-landing-nav
+public/modules/<id>/*.png        figures (served at /public/modules/<id>/…)
+ATTRIBUTIONS.md                  third-party figure credits
+tests/modules-content.test.js, modules-logic.test.js, modules-list.test.js,
+  modules-viewer.test.js, modules-quiz.test.js, modules-screen.test.js, modules-nav.test.js
 ```
 
 The Express server serves the repo root as static files, so `public/modules/` works the same way `public/styles.css` does.
@@ -70,13 +75,18 @@ One question at a time. Selecting an option locks the question and shows a note 
 
 ### Progress (`src/modules.js`, storage injected)
 ```
-loadProgress(storage, ids)        → { [id]: entry }
-markOpened(storage, id)
-setRead(storage, id, bool)
-recordQuiz(storage, id, correct, total)
+loadProgress(storage, ids)        → { ok, entries }
+markOpened(storage, id)           → { ok }
+setRead(storage, id, bool)        → { ok }
+recordQuiz(storage, id, correct, total) → { ok }
 stateOf(entry)                    → 'not-started' | 'in-progress' | 'read' | 'completed'
-resetAll(storage, ids)
-createQuizState(quiz), answer(state, i), isDone(state), score(state)
+resetAll(storage, ids)            → { ok }
+createQuizState(quiz)             → { currentIndex, answers }
+answer(state, i, quiz)            → new state
+next(state, quiz)                 → new state
+isAnswered(state)                 → bool
+isDone(state, quiz)               → bool
+score(state, quiz)                → { correct, total }
 ```
 Every storage call is wrapped in try/catch and returns `{ ok: false }` on failure. The UI then shows "Progress won't be saved on this device" once.
 
