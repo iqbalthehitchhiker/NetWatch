@@ -807,3 +807,251 @@ describe('renderViewer — other buttons', () => {
     expect(called).toBe(true);
   });
 });
+
+
+// ─── Takeaways with renderInline ──────────────────────────────────────────────
+
+describe('renderViewer — takeaways with term buttons', () => {
+  it('renders takeaways with term buttons via renderInline', () => {
+    const module = {
+      id: 'm0',
+      title: 'Module',
+      estimatedMinutes: 5,
+      goal: 'Learn stuff',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['A {{term:nat}} is a device', 'Plain text'],
+      quiz: [],
+    };
+    const ctx = {
+      glossary: { nat: { term: 'NAT', definition: 'Network Address Translation', moduleId: 'm0' } },
+      modules: [module],
+      entry: undefined,
+      skills: [],
+      lessons: [],
+      handlers: { onBack: () => {}, onPrev: () => {}, onNext: () => {}, onToggleRead: () => {}, onOpenQuiz: () => {}, onOpenModule: () => {} },
+    };
+    
+    const el = renderViewer(module, ctx);
+    const takeaways = el.querySelectorAll('ul li');
+    expect(takeaways.length).toBe(2);
+    
+    const firstItem = takeaways[0];
+    const termBtn = firstItem.querySelector('button[data-term-id="nat"]');
+    expect(termBtn).toBeTruthy();
+    expect(termBtn.textContent).toBe('NAT');
+  });
+
+  it('calls onOpenModule when term button in takeaway is clicked', () => {
+    let calledWith = null;
+    const module = {
+      id: 'm0',
+      title: 'Module',
+      estimatedMinutes: 5,
+      goal: 'Learn stuff',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['See {{term:nat}} for details'],
+      quiz: [],
+    };
+    const ctx = {
+      glossary: { nat: { term: 'NAT', definition: 'Def', moduleId: 'm1' } },
+      modules: [module],
+      entry: undefined,
+      skills: [],
+      lessons: [],
+      handlers: {
+        onBack: () => {},
+        onPrev: () => {},
+        onNext: () => {},
+        onToggleRead: () => {},
+        onOpenQuiz: () => {},
+        onOpenModule: (id) => { calledWith = id; },
+      },
+    };
+    
+    const el = renderViewer(module, ctx);
+    const termBtn = el.querySelector('button[data-term-id="nat"]');
+    termBtn.click();
+    expect(calledWith).toBe('m1');
+  });
+});
+
+// ─── Crash Safety ─────────────────────────────────────────────────────────────
+
+describe('renderViewer — crash safety', () => {
+  it('does not throw when module has no prepares', () => {
+    const module = {
+      id: 'm0',
+      title: 'Module',
+      estimatedMinutes: 5,
+      goal: 'Learn stuff',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['Point'],
+      quiz: [],
+    };
+    const ctx = {
+      glossary: {},
+      modules: [module],
+      entry: undefined,
+      skills: [],
+      lessons: [],
+      handlers: { onBack: () => {}, onPrev: () => {}, onNext: () => {}, onToggleRead: () => {}, onOpenQuiz: () => {} },
+    };
+    
+    expect(() => renderViewer(module, ctx)).not.toThrow();
+    const el = renderViewer(module, ctx);
+    const prepareHeading = Array.from(el.querySelectorAll('h2')).find(h => h.textContent === 'Prepare for');
+    expect(prepareHeading).toBeFalsy();
+  });
+
+  it('does not throw when ctx.skills is undefined', () => {
+    const module = {
+      id: 'm0',
+      title: 'Module',
+      estimatedMinutes: 5,
+      goal: 'Learn stuff',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['Point'],
+      quiz: [],
+      prepares: { skills: ['skill1'], lessons: [] },
+    };
+    const ctx = {
+      glossary: {},
+      modules: [module],
+      entry: undefined,
+      lessons: [],
+      handlers: { onBack: () => {}, onPrev: () => {}, onNext: () => {}, onToggleRead: () => {}, onOpenQuiz: () => {} },
+    };
+    
+    expect(() => renderViewer(module, ctx)).not.toThrow();
+  });
+
+  it('does not throw when ctx.lessons is undefined', () => {
+    const module = {
+      id: 'm0',
+      title: 'Module',
+      estimatedMinutes: 5,
+      goal: 'Learn stuff',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['Point'],
+      quiz: [],
+      prepares: { skills: [], lessons: ['lesson1'] },
+    };
+    const ctx = {
+      glossary: {},
+      modules: [module],
+      entry: undefined,
+      skills: [],
+      handlers: { onBack: () => {}, onPrev: () => {}, onNext: () => {}, onToggleRead: () => {}, onOpenQuiz: () => {} },
+    };
+    
+    expect(() => renderViewer(module, ctx)).not.toThrow();
+  });
+
+  it('does not throw when ctx.handlers is undefined', () => {
+    const module = {
+      id: 'm0',
+      title: 'Module',
+      estimatedMinutes: 5,
+      goal: 'Learn stuff',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['Point'],
+      quiz: [],
+    };
+    const ctx = {
+      glossary: {},
+      modules: [module],
+      entry: undefined,
+      skills: [],
+      lessons: [],
+    };
+    
+    expect(() => renderViewer(module, ctx)).not.toThrow();
+  });
+});
+
+// ─── Mark as Read Visual State ────────────────────────────────────────────────
+
+describe('renderViewer — mark as read visual state', () => {
+  it('shows ☐ and "Not read yet" when unread', () => {
+    const module = {
+      id: 'm0',
+      title: 'Module',
+      estimatedMinutes: 5,
+      goal: 'Learn stuff',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['Point'],
+      quiz: [],
+    };
+    const ctx = {
+      glossary: {},
+      modules: [module],
+      entry: undefined,
+      skills: [],
+      lessons: [],
+      handlers: { onBack: () => {}, onPrev: () => {}, onNext: () => {}, onToggleRead: () => {}, onOpenQuiz: () => {} },
+    };
+    
+    const el = renderViewer(module, ctx);
+    const container = el.querySelector('.toggle-read-container');
+    expect(container).toBeTruthy();
+    expect(container.textContent).toContain('☐');
+    expect(container.textContent).toContain('Not read yet');
+    
+    const btn = container.querySelector('button[aria-pressed]');
+    expect(btn.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('shows ☑ and "Read" when read', () => {
+    const module = {
+      id: 'm0',
+      title: 'Module',
+      estimatedMinutes: 5,
+      goal: 'Learn stuff',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['Point'],
+      quiz: [],
+    };
+    const ctx = {
+      glossary: {},
+      modules: [module],
+      entry: { openedAt: '2024-01-01', readAt: '2024-01-01' },
+      skills: [],
+      lessons: [],
+      handlers: { onBack: () => {}, onPrev: () => {}, onNext: () => {}, onToggleRead: () => {}, onOpenQuiz: () => {} },
+    };
+    
+    const el = renderViewer(module, ctx);
+    const container = el.querySelector('.toggle-read-container');
+    expect(container).toBeTruthy();
+    expect(container.textContent).toContain('☑');
+    expect(container.textContent).toContain('Read');
+    
+    const btn = container.querySelector('button[aria-pressed]');
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('glyph is aria-hidden', () => {
+    const module = {
+      id: 'm0',
+      title: 'Module',
+      estimatedMinutes: 5,
+      goal: 'Learn stuff',
+      sections: [{ type: 'p', text: 'Content' }],
+      takeaways: ['Point'],
+      quiz: [],
+    };
+    const ctx = {
+      glossary: {},
+      modules: [module],
+      entry: undefined,
+      skills: [],
+      lessons: [],
+      handlers: { onBack: () => {}, onPrev: () => {}, onNext: () => {}, onToggleRead: () => {}, onOpenQuiz: () => {} },
+    };
+    
+    const el = renderViewer(module, ctx);
+    const glyph = el.querySelector('span[aria-hidden="true"]');
+    expect(glyph).toBeTruthy();
+    expect(['☐', '☑']).toContain(glyph.textContent);
+  });
+});

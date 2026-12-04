@@ -4,7 +4,7 @@
  */
 
 import { stateOf } from '../modules.js';
-import { renderBlock } from './modules.js';
+import { renderBlock, renderInline } from './modules.js';
 
 /**
  * Render the module viewer.
@@ -40,7 +40,7 @@ export function renderViewer(module, ctx) {
   for (const block of module.sections) {
     const el = renderBlock(block, {
       glossary: ctx.glossary,
-      onOpenModule: ctx.handlers.onOpenModule
+      onOpenModule: ctx.handlers?.onOpenModule
     });
     if (el) {
       article.appendChild(el);
@@ -55,13 +55,17 @@ export function renderViewer(module, ctx) {
   const takeawaysList = document.createElement('ul');
   for (const item of module.takeaways) {
     const li = document.createElement('li');
-    li.textContent = item;
+    const rendered = renderInline(item, {
+      glossary: ctx.glossary,
+      onOpenModule: ctx.handlers?.onOpenModule
+    });
+    li.appendChild(rendered);
     takeawaysList.appendChild(li);
   }
   article.appendChild(takeawaysList);
   
   // Mark as read toggle
-  const toggleBtn = renderToggleReadButton(ctx.entry, ctx.handlers.onToggleRead);
+  const toggleBtn = renderToggleReadButton(ctx.entry, ctx.handlers?.onToggleRead);
   article.appendChild(toggleBtn);
   
   // Prepare for section
@@ -75,7 +79,9 @@ export function renderViewer(module, ctx) {
   quizBtn.setAttribute('type', 'button');
   quizBtn.classList.add('quiz-cta');
   quizBtn.textContent = 'Take the quiz';
-  quizBtn.addEventListener('click', ctx.handlers.onOpenQuiz);
+  quizBtn.addEventListener('click', () => {
+    if (ctx.handlers?.onOpenQuiz) ctx.handlers.onOpenQuiz();
+  });
   article.appendChild(quizBtn);
   
   return article;
@@ -95,7 +101,9 @@ function renderTopNav(module, ctx) {
   const backBtn = document.createElement('button');
   backBtn.setAttribute('type', 'button');
   backBtn.textContent = 'Back to list';
-  backBtn.addEventListener('click', ctx.handlers.onBack);
+  backBtn.addEventListener('click', () => {
+    if (ctx.handlers?.onBack) ctx.handlers.onBack();
+  });
   nav.appendChild(backBtn);
   
   // Find current position
@@ -108,7 +116,9 @@ function renderTopNav(module, ctx) {
   prevBtn.setAttribute('type', 'button');
   prevBtn.textContent = 'Previous';
   prevBtn.disabled = isFirst;
-  prevBtn.addEventListener('click', ctx.handlers.onPrev);
+  prevBtn.addEventListener('click', () => {
+    if (ctx.handlers?.onPrev) ctx.handlers.onPrev();
+  });
   nav.appendChild(prevBtn);
   
   // Next button
@@ -116,7 +126,9 @@ function renderTopNav(module, ctx) {
   nextBtn.setAttribute('type', 'button');
   nextBtn.textContent = 'Next';
   nextBtn.disabled = isLast;
-  nextBtn.addEventListener('click', ctx.handlers.onNext);
+  nextBtn.addEventListener('click', () => {
+    if (ctx.handlers?.onNext) ctx.handlers.onNext();
+  });
   nav.appendChild(nextBtn);
   
   return nav;
@@ -132,6 +144,9 @@ function renderToggleReadButton(entry, onToggleRead) {
   const state = stateOf(entry);
   const isRead = state === 'read' || state === 'completed';
   
+  const container = document.createElement('div');
+  container.classList.add('toggle-read-container');
+  
   const btn = document.createElement('button');
   btn.setAttribute('type', 'button');
   btn.setAttribute('aria-pressed', isRead ? 'true' : 'false');
@@ -139,10 +154,23 @@ function renderToggleReadButton(entry, onToggleRead) {
   btn.textContent = 'Mark as read';
   
   btn.addEventListener('click', () => {
-    onToggleRead(!isRead);
+    if (onToggleRead) onToggleRead(!isRead);
   });
   
-  return btn;
+  const glyph = document.createElement('span');
+  glyph.setAttribute('aria-hidden', 'true');
+  glyph.textContent = isRead ? '☑' : '☐';
+  
+  const statusText = document.createElement('span');
+  statusText.textContent = isRead ? 'Read' : 'Not read yet';
+  
+  container.appendChild(btn);
+  container.appendChild(document.createTextNode(' '));
+  container.appendChild(glyph);
+  container.appendChild(document.createTextNode(' '));
+  container.appendChild(statusText);
+  
+  return container;
 }
 
 /**
@@ -152,31 +180,35 @@ function renderToggleReadButton(entry, onToggleRead) {
  * @returns {HTMLElement|null}
  */
 function renderPrepareSection(prepares, ctx) {
+  if (!prepares) return null;
+  
   const buttons = [];
   
   // Skills
+  const skills = ctx.skills || [];
   for (const skillId of prepares.skills || []) {
-    const skill = ctx.skills.find(s => s.id === skillId);
+    const skill = skills.find(s => s.id === skillId);
     if (skill) {
       const btn = document.createElement('button');
       btn.setAttribute('type', 'button');
       btn.textContent = skill.title;
       btn.addEventListener('click', () => {
-        ctx.handlers.onOpenSkill(skillId);
+        if (ctx.handlers?.onOpenSkill) ctx.handlers.onOpenSkill(skillId);
       });
       buttons.push(btn);
     }
   }
   
   // Lessons
+  const lessons = ctx.lessons || [];
   for (const lessonId of prepares.lessons || []) {
-    const lesson = ctx.lessons.find(l => l.id === lessonId);
+    const lesson = lessons.find(l => l.id === lessonId);
     if (lesson) {
       const btn = document.createElement('button');
       btn.setAttribute('type', 'button');
       btn.textContent = lesson.title;
       btn.addEventListener('click', () => {
-        ctx.handlers.onOpenLesson(lessonId);
+        if (ctx.handlers?.onOpenLesson) ctx.handlers.onOpenLesson(lessonId);
       });
       buttons.push(btn);
     }

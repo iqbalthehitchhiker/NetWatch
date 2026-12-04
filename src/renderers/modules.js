@@ -89,6 +89,7 @@ export function renderInline(text, ctx) {
     } else if (part.type === 'button') {
       const btn = document.createElement('button');
       btn.setAttribute('type', 'button');
+      btn.setAttribute('data-term-id', part.termId);
       btn.classList.add('term-link');
       btn.textContent = part.term;
       
