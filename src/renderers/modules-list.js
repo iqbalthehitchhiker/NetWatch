@@ -149,11 +149,6 @@ function renderCard(module, entry, handlers) {
 }
 
 /**
- * Render a state badge.
- * @param {string} state - 'not-started' | 'in-progress' | 'read' | 'completed'
- * @returns {HTMLElement}
- */
-/**
  * Render a progress badge.
  * @param {'not-started' | 'in-progress' | 'completed'} state
  * @returns {HTMLElement}

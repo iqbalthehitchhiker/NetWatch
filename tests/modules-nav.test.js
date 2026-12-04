@@ -7,6 +7,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { MODULES } from '../src/modules-content.js';
 
 describe('Modules screen navigation (real HTML)', () => {
   let app;
@@ -255,7 +256,6 @@ describe('Modules screen navigation (real HTML)', () => {
     app.proceedToTeach();
     
     const skillGrid = document.getElementById('skill-grid');
-    const { MODULES } = require('../src/modules-content.js');
     const preparedSkills = MODULES[0].prepares.skills;
     
     const cards = skillGrid.querySelectorAll('.skill-card');
@@ -284,7 +284,6 @@ describe('Modules screen navigation (real HTML)', () => {
     app.proceedToLessons();
     
     const lessonGrid = document.getElementById('lesson-grid');
-    const { MODULES } = require('../src/modules-content.js');
     const preparedLessons = MODULES[0].prepares.lessons;
     
     const cards = lessonGrid.querySelectorAll('.lesson-card');
