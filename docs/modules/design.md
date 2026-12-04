@@ -66,7 +66,7 @@ The Learn tab uses inline `onclick="openModules()"` (like the logo), NOT a handl
 Renders from `MODULES` plus stored progress. Each card shows title, summary, minutes and a state badge (text plus icon, never colour alone). The header shows "N of M completed". "Reset progress" uses a two-step inline confirm ("Reset? Yes / Cancel"), avoiding a new modal.
 
 ### Module viewer
-An `<article>` with the learning goal and minutes at the top, then the content blocks, then key takeaways, a "Mark as read" toggle, links to the Skills and lessons the module prepares for, Previous/Next, and "Take the quiz".
+An `<article>` with the learning goal and minutes at the top, then the content blocks, then key takeaways, a completion status line, links to the Skills and lessons the module prepares for, Previous/Next, and "Take the quiz" (or "Retake the quiz" once completed).
 
 Content blocks render by `type`: `h`, `p`, `list`, `callout`, `figure`. Text may contain `{{term:id}}`, which renders as a link to the module that defines the term. A `<script>` or HTML in content renders as literal text.
 
@@ -77,9 +77,8 @@ One question at a time. Selecting an option locks the question and shows a note 
 ```
 loadProgress(storage, ids)        → { ok, entries }
 markOpened(storage, id)           → { ok }
-setRead(storage, id, bool)        → { ok }
 recordQuiz(storage, id, correct, total) → { ok }
-stateOf(entry)                    → 'not-started' | 'in-progress' | 'read' | 'completed'
+stateOf(entry)                    → 'not-started' | 'in-progress' | 'completed'
 resetAll(storage, ids)            → { ok }
 createQuizState(quiz)             → { currentIndex, answers }
 answer(state, i, quiz)            → new state
@@ -127,9 +126,9 @@ Skill and course cards derive their "Prepare with" links by scanning `prepares`.
 ### Client-side storage
 Key `nw_module_<moduleId>`, mirroring `nw_teach_<lessonId>`:
 ```js
-{ openedAt, readAt?, quizAt?, bestCorrect?, total? }   // ISO timestamps
+{ openedAt, quizAt?, bestCorrect?, total? }   // ISO timestamps
 ```
-State is derived, not stored: `completed` = `readAt` and `quizAt`; `read` = `readAt`; `in-progress` = `openedAt`; otherwise `not-started`. No identity is ever stored.
+State is derived, not stored: `completed` = `quizAt`; `in-progress` = `openedAt`; otherwise `not-started`. Completion is recorded when the last quiz question is answered. No identity is ever stored.
 
 ---
 

@@ -110,8 +110,8 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 
 #### Acceptance Criteria
 
-1. EACH Module SHALL have one of four states: "Not started", "In progress" (opened), "Read" (marked as read) and "Completed" (read and Module_Quiz finished at least once).
-2. THE Module_Viewer SHALL provide a "Mark as read" action, and THE Module_Quiz completion SHALL update the state without further action.
+1. EACH Module SHALL have one of three states: "Not started", "In progress" (opened), and "Completed" (quiz finished at least once, any score).
+2. THE Module_Viewer SHALL show a completion status line, and THE Module_Quiz completion SHALL update the state when the last question is answered.
 3. THE Module_List_Screen SHALL show each Module's state and an overall count such as "3 of 9 completed".
 4. THE Module_Progress SHALL be stored in the browser on the student's device only, and SHALL contain no personal information.
 5. WHEN browser storage is unavailable or fails, THE NetWatch SHALL still display and run all Modules and quizzes, and SHALL tell the student that progress will not be saved.

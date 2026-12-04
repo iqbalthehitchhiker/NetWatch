@@ -45,8 +45,8 @@ Dependency order: licence and docs → content contract and tests → pure logic
 
 - [ ] 2. Pure logic: `src/modules.js`
   - [ ] 2.1 Progress functions [M]
-    - `loadProgress`, `markOpened`, `setRead`, `recordQuiz`, `stateOf`, `resetAll`; storage injected; every call in try/catch returning `{ ok: false }` on failure
-    - Keys `nw_module_<moduleId>`; state derived, not stored
+    - `loadProgress`, `markOpened`, `recordQuiz`, `stateOf`, `resetAll`; storage injected; every call in try/catch returning `{ ok: false }` on failure
+    - Keys `nw_module_<moduleId>`; state derived, not stored; completion recorded when last quiz question is answered
     - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.7_
   - [ ] 2.2 Quiz state functions [S]
     - `createQuizState`, `answer`, `isDone`, `score`; in memory only
@@ -64,7 +64,7 @@ Dependency order: licence and docs → content contract and tests → pure logic
     - Cards with title, summary, minutes and a text-plus-icon state badge; "N of M completed"; two-step inline "Reset progress"; "progress won't be saved" notice when storage fails
     - _Requirements: 1.3, 6.3, 6.5, 6.6, 9.4_
   - [ ] 3.3 Viewer [M]
-    - Learning goal and minutes at the top; sections; takeaways; "Mark as read" toggle; links to prepared Skills and lessons; Previous/Next/Back; "Take the quiz"
+    - Learning goal and minutes at the top; sections; takeaways; completion status line; links to prepared Skills and lessons; Previous/Next/Back; "Take the quiz" (or "Retake the quiz" once completed)
     - Heading hierarchy; marks the module as opened on view
     - _Requirements: 1.5, 2.4, 2.5, 2.6, 6.2, 9.2_
   - [ ] 3.4 Quiz view [L]
