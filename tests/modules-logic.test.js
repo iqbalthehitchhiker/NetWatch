@@ -11,7 +11,7 @@ import * as fc from 'fast-check';
 
 // Will be imported after the module is created
 let loadProgress, markOpened, setRead, recordQuiz, stateOf, resetAll;
-let createQuizState, answer, next, isAnswered, isDone, score;
+let createQuizState, answer, next, isAnswered, isDone, score, modulesPreparing;
 
 // Mock storage implementations
 const throwingStorage = {
@@ -34,7 +34,7 @@ const inMemoryStorage = () => {
 describe('Progress — key format (Property 3)', () => {
   beforeEach(async () => {
     const mod = await import('../src/modules.js');
-    ({ loadProgress, markOpened, setRead, recordQuiz, stateOf, resetAll } = mod);
+    ({ loadProgress, markOpened, setRead, recordQuiz, stateOf, resetAll, modulesPreparing } = mod);
   });
 
   it('key is nw_module_<moduleId> and nothing else', () => {
@@ -465,5 +465,52 @@ describe('Quiz state — createQuizState, answer, next, isDone, score', () => {
     const before = { ...state, answers: [...state.answers] };
     state = answer(state, 1, quiz);
     expect(state).toEqual(before);
+  });
+});
+
+// ─── modulesPreparing ─────────────────────────────────────────────────────────
+
+describe('modulesPreparing', () => {
+  const modules = [
+    { id: 'm1', title: 'First', prepares: { skills: ['s1', 's2'], lessons: [] } },
+    { id: 'm2', title: 'Second', prepares: { skills: ['s2'], lessons: ['l1'] } },
+    { id: 'm3', title: 'Third' }, // no prepares
+    { id: 'm4', title: 'Fourth', prepares: { skills: [], lessons: ['l1', 'l2'] } }
+  ];
+
+  it('returns modules preparing a skill, in modules order', () => {
+    const result = modulesPreparing(modules, 'skills', 's2');
+    expect(result.length).toBe(2);
+    expect(result[0].id).toBe('m1');
+    expect(result[1].id).toBe('m2');
+  });
+
+  it('returns modules preparing a lesson, in modules order', () => {
+    const result = modulesPreparing(modules, 'lessons', 'l1');
+    expect(result.length).toBe(2);
+    expect(result[0].id).toBe('m2');
+    expect(result[1].id).toBe('m4');
+  });
+
+  it('returns empty array for unknown id', () => {
+    expect(modulesPreparing(modules, 'skills', 'unknown')).toEqual([]);
+    expect(modulesPreparing(modules, 'lessons', 'unknown')).toEqual([]);
+  });
+
+  it('skips modules without prepares field', () => {
+    const result = modulesPreparing(modules, 'skills', 's1');
+    expect(result.length).toBe(1);
+    expect(result[0].id).toBe('m1');
+  });
+
+  it('returns empty array for invalid kind', () => {
+    expect(modulesPreparing(modules, 'invalid', 's1')).toEqual([]);
+    expect(modulesPreparing(modules, null, 's1')).toEqual([]);
+  });
+
+  it('does not throw on any inputs', () => {
+    expect(() => modulesPreparing([], 'skills', 's1')).not.toThrow();
+    expect(() => modulesPreparing(null, 'skills', 's1')).not.toThrow();
+    expect(() => modulesPreparing(modules, 'skills', null)).not.toThrow();
   });
 });

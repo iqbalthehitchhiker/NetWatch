@@ -310,3 +310,21 @@ function writeEntry(storage, moduleId, entry) {
   const key = `nw_module_${moduleId}`;
   storage.setItem(key, JSON.stringify(entry));
 }
+
+/**
+ * modulesPreparing — Find modules that prepare for a given skill or lesson.
+ * @param {Array} modules - array of module objects
+ * @param {string} kind - 'skills' or 'lessons'
+ * @param {string} id - skill or lesson id
+ * @returns {Array} - modules whose prepares[kind] includes id, in modules order
+ */
+export function modulesPreparing(modules, kind, id) {
+  if (!modules || !Array.isArray(modules)) return [];
+  if (kind !== 'skills' && kind !== 'lessons') return [];
+  if (!id) return [];
+  
+  return modules.filter(m => {
+    if (!m.prepares || !m.prepares[kind]) return false;
+    return m.prepares[kind].includes(id);
+  });
+}

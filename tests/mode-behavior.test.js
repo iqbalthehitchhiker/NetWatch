@@ -294,7 +294,7 @@ describe('Navigation screen-state correctness', () => {
     skillGridDisplay  = '';
 
     const { proceedToLessons } = await import('../src/app.js');
-    proceedToLessons();
+    await proceedToLessons();
 
     expect(lessonGridDisplay).toBe('');     // lesson-grid: visible
     expect(skillGridDisplay).toBe('none');  // skill-grid:  hidden
@@ -350,7 +350,7 @@ describe('Navigation screen-state correctness', () => {
     skillGridDisplay  = '';
 
     const { proceedToLessons } = await import('../src/app.js');
-    proceedToLessons();
+    await proceedToLessons();
 
     expect(lessonGridDisplay).toBe('');
     expect(skillGridDisplay).toBe('none');
@@ -363,7 +363,7 @@ describe('Navigation screen-state correctness', () => {
     lessonGridDisplay = 'none';
     skillGridDisplay  = '';
 
-    mod.proceedToLessons();
+    await mod.proceedToLessons();
     expect(lessonGridDisplay).toBe('');
     expect(skillGridDisplay).toBe('none');
   });
