@@ -32,6 +32,45 @@ There are two modes:
 
 **Quiz mode** requires a student account. Explanations are hidden. You investigate on your own and submit a root-cause diagnosis from multiple-choice options.
 
+## Learning Modules
+
+Learning Modules provide short reading lessons and practice quizzes before you start investigating incidents. Each module teaches one idea about network monitoring in 3 to 10 minutes using plain text and annotated screenshots. No login required.
+
+Access modules from the **Learn** tab in the navbar, or from the "Prepare with" links on Skill and Lesson cards.
+
+What you get:
+
+- **Reading content** with figures showing NetWatch components and real monitoring tools
+- **Key takeaways** at the end of each module
+- **A practice quiz** with immediate feedback on every answer (not graded, unlimited retries)
+- **Progress tracking** in your browser (no server, no personal info stored)
+
+Modules cover:
+
+- How NetWatch works (the interface, tabs, scoring, self-checks)
+- What network monitoring is (symptoms vs causes, baselines, reasoning from evidence)
+- Network vocabulary (terms used in the Explain Panel and scenarios)
+
+Where things live:
+
+- Module data: `src/modules-content.js`
+- Logic: `src/modules.js` (progress and quiz state)
+- Screens: `src/modules-screen.js` and `src/renderers/modules-*.js`
+- Figures: `public/modules/<id>/` (300 KB max per file)
+- Third-party credits: `ATTRIBUTIONS.md`
+
+Adding a module:
+
+1. Add an object to `MODULES` in `src/modules-content.js` following the existing schema
+2. Place figures under `public/modules/<id>/`
+3. Run `npm test`
+
+The content test checks that all references resolve, the quiz has 3 to 5 questions with at least one above recall level, figure files exist with alt text, and every third-party tool appears in `ATTRIBUTIONS.md`. It lists exactly what is wrong if the structure is off.
+
+Progress is stored only in the browser under keys like `nw_module_<id>`. A module is **Completed** when its quiz is finished (any score). Use **Reset progress** on the Learn list to clear it.
+
+Known limitation: quiz answers are in client code (`src/modules-content.js`), so the quiz is a practice tool, not an assessment. This is consistent with Teach Mode, where explanations are always visible. Quiz Mode is the place for graded work.
+
 ![Quiz mode](screenshots/quiz-mode.png)
 
 Quiz rules:
