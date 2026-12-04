@@ -170,21 +170,24 @@
     const screenLanding = document.getElementById('screen-landing');
     const screenSelect = document.getElementById('screen-select');
 
-    // ── Handle "practice" action ──────────────────────────────────────────────
-    if (action === 'practice') {
+    // ── Handle "practice" and "quiz" actions ──────────────────────────────────
+    if (action === 'practice' || action === 'quiz') {
+      const go = action === 'quiz' ? window.proceedToLessons : proceedToTeach;
+      if (typeof go !== 'function') return;
+
       const onLanding = isVisible(screenLanding);
       const onSelect = isVisible(screenSelect);
 
       if (onLanding || onSelect) {
-        // Already on landing or select screen, go directly to teach
-        proceedToTeach();
+        // Already on landing or select screen, go directly
+        go();
       } else {
         // On leaderboard, manage-students, etc. — go to landing first
         goToLanding();
         // Wait for goToLanding to complete (it calls scrollTo(0,0) at the end)
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            proceedToTeach();
+            go();
           });
         });
       }
