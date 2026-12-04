@@ -559,10 +559,9 @@ function showSkillSelectScreen() {
  * proceedToLessons() — "Take a scenario" path from landing.
  * Goes to lesson select (quiz grid). Mode is already decided: Quiz.
  */
-export async function proceedToLessons() {
+export function proceedToLessons() {
   sessionStorage.setItem('nw_intro_seen', '1');
   document.getElementById('screen-landing').classList.add('hidden');
-  await renderLessonSelect();
   showLessonSelectScreen();
 }
 
@@ -578,7 +577,6 @@ export function proceedToTeach() {
   // Show skill grid, hide lesson grid — teach path
   document.getElementById('lesson-grid').style.display = 'none';
   document.getElementById('skill-grid').style.display  = '';
-  renderSkillSelect();
   document.getElementById('screen-select').classList.remove('hidden');
   updateGlobalNav();
 }
@@ -713,9 +711,9 @@ function _enterModules() {
         // Navigate to teach mode with that skill
         proceedToTeach();
       },
-      onOpenLesson: async (lessonId) => {
+      onOpenLesson: (lessonId) => {
         // Navigate to lesson select with that lesson highlighted
-        await proceedToLessons();
+        proceedToLessons();
       }
     });
   }
@@ -875,7 +873,6 @@ function generateLessonPreviewSVG(lessonId) {
 
 async function renderLessonSelect() {
   const grid = document.getElementById('lesson-grid');
-  if (!grid) return;
   const role = getCurrentRole();
   const npm = getStudentNPM();
   
@@ -921,32 +918,24 @@ async function renderLessonSelect() {
   }).join('');
 
   // Insert module links for lessons
-  if (grid && grid.querySelectorAll) {
-    const cards = grid.querySelectorAll('.lesson-card');
-    cards.forEach(card => {
-      const lessonId = card.dataset.lessonId;
-      const mods = modulesPreparing(MODULES, 'lessons', lessonId);
-      const node = renderModuleLinks(mods, { returnTo: 'lessons', label: 'Recommended modules' });
-      if (node) {
-        const footer = card.querySelector('.lesson-card-foot');
-        if (footer) {
-          card.insertBefore(node, footer);
-        }
-      }
-    });
-  }
+  _addModuleLinks(grid, {
+    cardSel: '.lesson-card',
+    footSel: '.lesson-card-foot',
+    idKey: 'lessonId',
+    kind: 'lessons',
+    returnTo: 'lessons',
+    label: 'Recommended modules'
+  });
 
   // Delegated click — arriving here means Quiz mode (user took "Take a scenario" path).
   // Go straight to login; no mode-select modal.
-  if (grid && grid.addEventListener) {
-    grid.addEventListener('click', e => {
-      if (e.target.closest('.module-link')) return;
-      const card = e.target.closest('.lesson-card[data-lesson-id]');
-      if (!card) return;
-      pendingLessonId = card.dataset.lessonId;
-      openModal('modal-login');
-    });
-  }
+  grid.addEventListener('click', e => {
+    if (e.target.closest('.module-link')) return;
+    const card = e.target.closest('.lesson-card[data-lesson-id]');
+    if (!card) return;
+    pendingLessonId = card.dataset.lessonId;
+    openModal('modal-login');
+  });
 }
 
 // ─── Skill select screen (Teach mode entry) ───────────────────────────────────
@@ -978,6 +967,26 @@ function getSkillIcon(targetPanel) {
     </svg>`,
   };
   return icons[targetPanel] || icons.topology;
+}
+
+/**
+ * _addModuleLinks — Helper to insert module links into cards.
+ * @param {HTMLElement} grid — The grid container
+ * @param {Object} opts — { cardSel, footSel, idKey, kind, returnTo, label }
+ */
+function _addModuleLinks(grid, { cardSel, footSel, idKey, kind, returnTo, label }) {
+  const cards = grid.querySelectorAll(cardSel);
+  cards.forEach(card => {
+    const id = card.dataset[idKey];
+    const mods = modulesPreparing(MODULES, kind, id);
+    const node = renderModuleLinks(mods, { returnTo, label });
+    if (node) {
+      const footer = card.querySelector(footSel);
+      if (footer) {
+        card.insertBefore(node, footer);
+      }
+    }
+  });
 }
 
 function renderSkillSelect() {
@@ -1014,49 +1023,41 @@ function renderSkillSelect() {
   }).join('');
 
   // Insert module links for skills
-  if (grid && grid.querySelectorAll) {
-    const cards = grid.querySelectorAll('.skill-card');
-    cards.forEach(card => {
-      const skillId = card.dataset.skillId;
-      const mods = modulesPreparing(MODULES, 'skills', skillId);
-      const node = renderModuleLinks(mods, { returnTo: 'skills', label: 'Prepare with' });
-      if (node) {
-        const footer = card.querySelector('.skill-card-footer');
-        if (footer) {
-          card.insertBefore(node, footer);
-        }
-      }
-    });
-  }
+  _addModuleLinks(grid, {
+    cardSel: '.skill-card',
+    footSel: '.skill-card-footer',
+    idKey: 'skillId',
+    kind: 'skills',
+    returnTo: 'skills',
+    label: 'Prepare with'
+  });
 
   // Delegated click — launch simulation in Teach mode, then start self-check
-  if (grid && grid.addEventListener) {
-    grid.addEventListener('click', e => {
-      if (e.target.closest('.module-link')) return;
-      const card = e.target.closest('.skill-card[data-skill-id]');
-      if (!card) return;
-      const skillId = card.dataset.skillId;
-      const skill   = SKILLS.find(s => s.id === skillId);
-      if (!skill) return;
+  grid.addEventListener('click', e => {
+    if (e.target.closest('.module-link')) return;
+    const card = e.target.closest('.skill-card[data-skill-id]');
+    if (!card) return;
+    const skillId = card.dataset.skillId;
+    const skill   = SKILLS.find(s => s.id === skillId);
+    if (!skill) return;
 
-      setStudentSession(null, null, null, 'teach');
-      // Use the lesson whose incident best matches the skill's targetPanel.
-      // topology/alerts/packets → ddos_edge (branch_office, vivid link/alert/packet signals)
-      // charts → db_slowdown (chart signals — flat traffic, climbing CPU — are the key story)
-      const lessonIdMap = {
-        topology: 'ddos_edge',
-        charts:   'db_slowdown',
-        alerts:   'ddos_edge',
-        packets:  'ddos_edge',
-      };
-      const lessonId = lessonIdMap[skill.targetPanel] || LESSONS[0].id;
-      launchSimulation(lessonId);
-      // Self-check is now triggered by the student clicking "🎯 Self-Check"
-      // in the lesson bar, not automatically on simulation start.
-      // Store the current skill so openSelfCheck() can find it.
-      _pendingSkill = skill;
-    });
-  }
+    setStudentSession(null, null, null, 'teach');
+    // Use the lesson whose incident best matches the skill's targetPanel.
+    // topology/alerts/packets → ddos_edge (branch_office, vivid link/alert/packet signals)
+    // charts → db_slowdown (chart signals — flat traffic, climbing CPU — are the key story)
+    const lessonIdMap = {
+      topology: 'ddos_edge',
+      charts:   'db_slowdown',
+      alerts:   'ddos_edge',
+      packets:  'ddos_edge',
+    };
+    const lessonId = lessonIdMap[skill.targetPanel] || LESSONS[0].id;
+    launchSimulation(lessonId);
+    // Self-check is now triggered by the student clicking "🎯 Self-Check"
+    // in the lesson bar, not automatically on simulation start.
+    // Store the current skill so openSelfCheck() can find it.
+    _pendingSkill = skill;
+  });
 }
 
 // ─── Login Screen ─────────────────────────────────────────────────────────────
@@ -3179,20 +3180,14 @@ if (typeof document !== 'undefined') {
   // renderLessonSelect targets #lesson-grid (Quiz path); renderSkillSelect
   // targets #skill-grid (Teach path). proceedToLessons/proceedToTeach on the
   // landing page determine which grid is shown.
-  Promise.all([renderLessonSelect(), Promise.resolve(renderSkillSelect())]).then(() => {
-    // Grids are ready
-  });
+  renderLessonSelect();
+  renderSkillSelect();
 
   // Module link click handlers for skill-grid and lesson-grid
-  document.getElementById('skill-grid').addEventListener('click', e => {
+  ['skill-grid', 'lesson-grid'].forEach(id => document.getElementById(id).addEventListener('click', e => {
     const b = e.target.closest('.module-link');
     if (b) openModule(b.dataset.moduleId, b.dataset.return);
-  });
-  
-  document.getElementById('lesson-grid').addEventListener('click', e => {
-    const b = e.target.closest('.module-link');
-    if (b) openModule(b.dataset.moduleId, b.dataset.return);
-  });
+  }));
 
   // Escape closes explain panel — only when the panel is actually visible (Req 3.6)
   document.addEventListener('keydown', e => {

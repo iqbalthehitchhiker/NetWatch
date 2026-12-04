@@ -7,17 +7,10 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { JSDOM } from 'jsdom';
 
 let renderModuleLinks;
-let document;
 
 beforeEach(async () => {
-  const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-  global.document = dom.window.document;
-  global.HTMLElement = dom.window.HTMLElement;
-  document = dom.window.document;
-  
   const mod = await import('../src/renderers/modules-links.js');
   renderModuleLinks = mod.renderModuleLinks;
 });

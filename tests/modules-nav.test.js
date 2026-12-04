@@ -31,6 +31,9 @@ describe('Modules screen navigation (real HTML)', () => {
     
     // Trigger DOMContentLoaded to initialize event handlers
     document.dispatchEvent(new Event('DOMContentLoaded'));
+    
+    // Wait for grids to populate
+    await vi.waitFor(() => expect(document.querySelector('#lesson-grid .lesson-card')).toBeTruthy());
   });
 
   it('#gnav-learn is a button with onclick calling openModules, no aria-disabled/data-section/data-nav', () => {
@@ -248,84 +251,60 @@ describe('Modules screen navigation (real HTML)', () => {
     expect(learnTab.getAttribute('aria-current')).toBeNull();
   });
 
-  it('skill cards for read_topology and read_charts have one module link titled "How NetWatch Works"', () => {
+  it('skill cards for each skill prepared by module 0 have one module link before footer', () => {
     app.proceedToTeach();
     
     const skillGrid = document.getElementById('skill-grid');
-    const readTopoCard = skillGrid.querySelector('.skill-card[data-skill-id="read_topology"]');
-    const readChartsCard = skillGrid.querySelector('.skill-card[data-skill-id="read_charts"]');
+    const { MODULES } = require('../src/modules-content.js');
+    const preparedSkills = MODULES[0].prepares.skills;
     
-    expect(readTopoCard).toBeTruthy();
-    expect(readChartsCard).toBeTruthy();
+    const cards = skillGrid.querySelectorAll('.skill-card');
+    expect(cards.length).toBeGreaterThan(0);
     
-    // Each should have exactly one .module-link
-    const readTopoLinks = readTopoCard.querySelectorAll('.module-link');
-    expect(readTopoLinks.length).toBe(1);
-    expect(readTopoLinks[0].textContent).toBe('How NetWatch Works');
-    
-    // Link should be before .skill-card-footer
-    const readTopoFooter = readTopoCard.querySelector('.skill-card-footer');
-    expect(readTopoFooter).toBeTruthy();
-    expect(readTopoFooter.compareDocumentPosition(readTopoLinks[0]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    
-    const chartsLinks = readChartsCard.querySelectorAll('.module-link');
-    expect(chartsLinks.length).toBe(1);
-    expect(chartsLinks[0].textContent).toBe('How NetWatch Works');
-  });
-
-  it('skill cards for other skills have no module links', () => {
-    app.proceedToTeach();
-    
-    const skillGrid = document.getElementById('skill-grid');
-    const allCards = skillGrid.querySelectorAll('.skill-card');
-    
-    // Find cards that are NOT prepared by module 0
-    const otherCards = Array.from(allCards).filter(c => {
-      const skillId = c.dataset.skillId;
-      return skillId && !['read_topology', 'read_charts', 'read_alerts', 'read_packets'].includes(skillId);
-    });
-    
-    // Currently all skills are prepared by module 0, so this test just confirms there are no other skills
-    // If more skills are added later, they should have no module links unless added to a module's prepares
-    otherCards.forEach(card => {
+    cards.forEach(card => {
+      const skillId = card.dataset.skillId;
+      const hasLink = preparedSkills.includes(skillId);
       const links = card.querySelectorAll('.module-link');
-      expect(links.length).toBe(0);
+      
+      if (hasLink) {
+        expect(links.length).toBe(1);
+        expect(links[0].textContent).toBe('How NetWatch Works');
+        
+        // Link should be before footer
+        const footer = card.querySelector('.skill-card-footer');
+        expect(footer).toBeTruthy();
+        expect(footer.compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+      } else {
+        expect(links.length).toBe(0);
+      }
     });
   });
 
-  it('lesson card for ddos_edge has one module link before footer', async () => {
-    await app.proceedToLessons();
+  it('lesson cards for each lesson prepared by module 0 have one module link before footer', async () => {
+    app.proceedToLessons();
     
     const lessonGrid = document.getElementById('lesson-grid');
-    const ddosCard = lessonGrid.querySelector('.lesson-card[data-lesson-id="ddos_edge"]');
+    const { MODULES } = require('../src/modules-content.js');
+    const preparedLessons = MODULES[0].prepares.lessons;
     
-    expect(ddosCard).toBeTruthy();
+    const cards = lessonGrid.querySelectorAll('.lesson-card');
+    expect(cards.length).toBeGreaterThan(0);
     
-    const links = ddosCard.querySelectorAll('.module-link');
-    expect(links.length).toBe(1);
-    
-    // Link should be before .lesson-card-foot
-    const footer = ddosCard.querySelector('.lesson-card-foot');
-    expect(footer).toBeTruthy();
-    expect(footer.compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-  });
-
-  it('other lesson cards have no module links', async () => {
-    await app.proceedToLessons();
-    
-    const lessonGrid = document.getElementById('lesson-grid');
-    const allCards = lessonGrid.querySelectorAll('.lesson-card');
-    
-    const otherCards = Array.from(allCards).filter(c => {
-      const lessonId = c.dataset.lessonId;
-      return lessonId && lessonId !== 'ddos_edge';
-    });
-    
-    expect(otherCards.length).toBeGreaterThan(0);
-    
-    otherCards.forEach(card => {
+    cards.forEach(card => {
+      const lessonId = card.dataset.lessonId;
+      const hasLink = preparedLessons.includes(lessonId);
       const links = card.querySelectorAll('.module-link');
-      expect(links.length).toBe(0);
+      
+      if (hasLink) {
+        expect(links.length).toBe(1);
+        
+        // Link should be before footer
+        const footer = card.querySelector('.lesson-card-foot');
+        expect(footer).toBeTruthy();
+        expect(footer.compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+      } else {
+        expect(links.length).toBe(0);
+      }
     });
   });
 
@@ -360,8 +339,8 @@ describe('Modules screen navigation (real HTML)', () => {
     expect(skillGridVisible.style.display).not.toBe('none');
   });
 
-  it('clicking module link on lesson card opens module and Back returns to lessons', async () => {
-    await app.proceedToLessons();
+  it('clicking module link on lesson card opens module and Back returns to lessons', () => {
+    app.proceedToLessons();
     
     const lessonGrid = document.getElementById('lesson-grid');
     const ddosCard = lessonGrid.querySelector('.lesson-card[data-lesson-id="ddos_edge"]');
@@ -389,17 +368,28 @@ describe('Modules screen navigation (real HTML)', () => {
     expect(links.length).toBe(0);
   });
 
-  it('proceedToLessons() after openModules() hides #screen-modules and clears Learn tab', async () => {
+  it('proceedToLessons() after openModules() hides #screen-modules and clears Learn tab', () => {
     app.openModules();
     
     expect(document.getElementById('screen-modules').classList.contains('hidden')).toBe(false);
     const learnTab = document.getElementById('gnav-learn');
     expect(learnTab.classList.contains('active')).toBe(true);
     
-    await app.proceedToLessons();
+    app.proceedToLessons();
     
     expect(document.getElementById('screen-modules').classList.contains('hidden')).toBe(true);
     expect(learnTab.classList.contains('active')).toBe(false);
     expect(learnTab.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('proceedToTeach() after three calls does not re-render #skill-grid', () => {
+    app.proceedToTeach();
+    const firstCard = document.querySelector('#skill-grid .skill-card');
+    
+    app.proceedToTeach();
+    app.proceedToTeach();
+    
+    const stillFirstCard = document.querySelector('#skill-grid .skill-card');
+    expect(stillFirstCard).toBe(firstCard);
   });
 });
