@@ -125,13 +125,21 @@ describe('Progress — state derivation (Property 4)', () => {
     expect(stateOf(entry)).toBe('read');
   });
 
-  it('derives completed when both readAt and quizAt exist', () => {
+  it('derives completed when quizAt exists regardless of readAt', () => {
     const entry = {
       openedAt: '2024-01-01T00:00:00Z',
-      readAt: '2024-01-01T01:00:00Z',
       quizAt: '2024-01-01T02:00:00Z',
       bestCorrect: 4,
       total: 5
+    };
+    expect(stateOf(entry)).toBe('completed');
+  });
+
+  it('derives completed when quizAt exists even without openedAt or readAt', () => {
+    const entry = {
+      quizAt: '2024-01-01T02:00:00Z',
+      bestCorrect: 3,
+      total: 4
     };
     expect(stateOf(entry)).toBe('completed');
   });
@@ -149,32 +157,21 @@ describe('Progress — state derivation (Property 4)', () => {
     result = loadProgress(storage, [moduleId]);
     expect(stateOf(result.entries[moduleId])).toBe('in-progress');
     
-    // Mark read: in_progress -> read
-    setRead(storage, moduleId, true);
-    result = loadProgress(storage, [moduleId]);
-    expect(stateOf(result.entries[moduleId])).toBe('read');
-    
-    // Complete quiz: read -> completed
+    // Complete quiz: in_progress -> completed
     recordQuiz(storage, moduleId, 5, 5);
     result = loadProgress(storage, [moduleId]);
     expect(stateOf(result.entries[moduleId])).toBe('completed');
   });
 
-  it('unmarking read on completed module gives in_progress', () => {
+  it('completing quiz without prior read still gives completed', () => {
     const storage = inMemoryStorage();
-    const moduleId = 'test-unmark';
+    const moduleId = 'test-quiz-first';
     
     markOpened(storage, moduleId);
-    setRead(storage, moduleId, true);
     recordQuiz(storage, moduleId, 4, 5);
     
     let result = loadProgress(storage, [moduleId]);
     expect(stateOf(result.entries[moduleId])).toBe('completed');
-    
-    // Unmark read
-    setRead(storage, moduleId, false);
-    result = loadProgress(storage, [moduleId]);
-    expect(stateOf(result.entries[moduleId])).toBe('in-progress');
   });
 });
 

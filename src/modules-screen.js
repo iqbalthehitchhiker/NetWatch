@@ -10,7 +10,6 @@ import {
   score, 
   loadProgress,
   markOpened,
-  setRead,
   recordQuiz,
   resetAll
 } from './modules.js';
@@ -88,15 +87,6 @@ export function createModulesScreen(deps) {
         onBack: returnHandler ? () => returnHandler() : showList,
         onPrev: prevModule ? () => showModule(prevModule.id) : null,
         onNext: nextModule ? () => showModule(nextModule.id) : null,
-        onToggleRead: (nextVal) => {
-          const result = setRead(storage, id, nextVal);
-          if (!result.ok) storageOk = false;
-          showModule(id);
-          setTimeout(() => {
-            const toggle = root.querySelector('.toggle-read');
-            if (toggle) toggle.focus();
-          }, 0);
-        },
         onOpenQuiz: () => {
           view = 'quiz';
           quizState = createQuizState(mod.quiz);
@@ -142,8 +132,7 @@ export function createModulesScreen(deps) {
           if (isDone(quizState, quiz)) {
             const result = score(quizState, quiz);
             const quizResult = recordQuiz(storage, currentId, result.correct, result.total);
-            const readResult = setRead(storage, currentId, true);
-            if (!quizResult.ok || !readResult.ok) storageOk = false;
+            if (!quizResult.ok) storageOk = false;
           }
           renderQuizView();
           if (!isDone(quizState, quiz) || !showSummary) {

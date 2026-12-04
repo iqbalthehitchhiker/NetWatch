@@ -99,24 +99,21 @@ describe('createModulesScreen', () => {
     expect(root.querySelector('h1')?.textContent).toContain('Second Module');
   });
 
-  it('mark-as-read persists in storage and toggles', () => {
+  it('opening a module and going back does NOT make it completed', () => {
     screen.showModule('m1');
-    const toggle = root.querySelector('.toggle-read');
-    toggle?.click();
-    expect(storage.setItem).toHaveBeenCalled();
+    expect(screen.getView()).toBe('viewer');
     
-    // Check storage contains readAt
-    const stored = JSON.parse(storage._map.get('nw_module_m1'));
-    expect(stored.readAt).toBeDefined();
+    // Go back without doing anything
+    const back = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Back'));
+    back?.click();
+    expect(screen.getView()).toBe('list');
     
-    // After re-render, button should now toggle to false
-    const unmark = root.querySelector('.toggle-read');
-    unmark?.click();
-    const storedAfter = JSON.parse(storage._map.get('nw_module_m1'));
-    expect(storedAfter.readAt).toBeUndefined();
+    // Module should be "In progress" (not completed or not-started)
+    const badge = root.querySelector('.module-badge');
+    expect(badge.textContent).toContain('In progress');
   });
 
-  it('take quiz -> answer all questions -> storage has quizAt AND readAt and state is completed', () => {
+  it('take quiz -> answer all questions -> storage has quizAt but NOT readAt and state is completed', () => {
     screen.showModule('m1');
     const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
     quizBtn?.click();
@@ -134,12 +131,31 @@ describe('createModulesScreen', () => {
     const opt2 = Array.from(root.querySelectorAll('.quiz-option button'))[1];
     opt2?.click();
     
+    // Click See results
+    const seeResults = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('See results'));
+    seeResults?.click();
+    
     expect(storage.setItem).toHaveBeenCalled();
     const stored = JSON.parse(storage._map.get('nw_module_m1'));
     expect(stored.quizAt).toBeDefined();
-    expect(stored.readAt).toBeDefined();
+    expect(stored.readAt).toBeUndefined();
     expect(stored.bestCorrect).toBe(2);
     expect(stored.total).toBe(2);
+    
+    // For first module, should show "Next module", not "Back to list"
+    // Click Back to module to go to viewer
+    const backToModule = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Back to module');
+    backToModule?.click();
+    expect(screen.getView()).toBe('viewer');
+    
+    // Now go back to list
+    const backToList = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Back'));
+    backToList?.click();
+    
+    expect(screen.getView()).toBe('list');
+    const badge = root.querySelector('.module-badge');
+    expect(badge.textContent).toContain('Completed');
+    expect(root.textContent).toContain('1 of 2 completed');
   });
 
   it('quiz summary only after "See results"', () => {
@@ -320,11 +336,6 @@ describe('createModulesScreen', () => {
     expect(() => badScreen.showModule('m1')).not.toThrow();
     expect(badScreen.getView()).toBe('viewer');
     
-    // Click mark-as-read toggle
-    const toggle = root.querySelector('.toggle-read');
-    expect(toggle).toBeTruthy();
-    expect(() => toggle.click()).not.toThrow();
-    
     // Complete whole quiz
     const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
     expect(quizBtn).toBeTruthy();
@@ -419,17 +430,6 @@ describe('createModulesScreen', () => {
     expect(root.textContent).toMatch(/in progress/i);
   });
 
-  it('mark m1 as read only (no quiz) -> list shows "Read"', () => {
-    screen.showModule('m1');
-    const toggle = root.querySelector('.toggle-read');
-    toggle?.click();
-    screen.showList();
-    
-    const m1Card = Array.from(root.querySelectorAll('.module-card')).find(c => c.textContent.includes('First Module'));
-    const badge = m1Card?.querySelector('.module-badge');
-    expect(badge?.textContent).toContain('Read');
-  });
-
   it('corrupt JSON in storage for m1 does not throw and shows "Not started"', () => {
     storage._map.set('nw_module_m1', '{not json');
     
@@ -445,11 +445,19 @@ describe('createModulesScreen', () => {
     const realScreen = createModulesScreen(realDeps);
     
     realScreen.showModule('m1');
-    const toggle = root.querySelector('.toggle-read');
-    toggle?.click();
+    
+    // Complete quiz
+    const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
+    quizBtn?.click();
+    const opt1 = Array.from(root.querySelectorAll('.quiz-option button'))[0];
+    opt1?.click();
+    const next = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Next'));
+    next?.click();
+    const opt2 = Array.from(root.querySelectorAll('.quiz-option button'))[1];
+    opt2?.click();
     
     const stored = JSON.parse(realStorage.getItem('nw_module_m1'));
-    expect(stored.readAt).toBeDefined();
+    expect(stored.quizAt).toBeDefined();
     
     realStorage.clear();
   });

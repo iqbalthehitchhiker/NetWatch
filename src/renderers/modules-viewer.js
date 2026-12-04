@@ -64,9 +64,9 @@ export function renderViewer(module, ctx) {
   }
   article.appendChild(takeawaysList);
   
-  // Mark as read toggle
-  const toggleBtn = renderToggleReadButton(ctx.entry, ctx.handlers?.onToggleRead);
-  article.appendChild(toggleBtn);
+  // Completion status
+  const completionStatus = renderCompletionStatus(ctx.entry);
+  article.appendChild(completionStatus);
   
   // Prepare for section
   const prepareSection = renderPrepareSection(module.prepares, ctx);
@@ -78,7 +78,8 @@ export function renderViewer(module, ctx) {
   const quizBtn = document.createElement('button');
   quizBtn.setAttribute('type', 'button');
   quizBtn.classList.add('quiz-cta');
-  quizBtn.textContent = 'Take the quiz';
+  const isCompleted = stateOf(ctx.entry) === 'completed';
+  quizBtn.textContent = isCompleted ? 'Retake the quiz' : 'Take the quiz';
   quizBtn.addEventListener('click', () => {
     if (ctx.handlers?.onOpenQuiz) ctx.handlers.onOpenQuiz();
   });
@@ -135,37 +136,31 @@ function renderTopNav(module, ctx) {
 }
 
 /**
- * Render the Mark as read toggle button.
+ * Render completion status indicator.
  * @param {Object} entry - progress entry or undefined
- * @param {Function} onToggleRead - handler (nextIsRead)
  * @returns {HTMLElement}
  */
-function renderToggleReadButton(entry, onToggleRead) {
-  const state = stateOf(entry);
-  const isRead = state === 'read' || state === 'completed';
-  
+function renderCompletionStatus(entry) {
   const container = document.createElement('div');
-  container.classList.add('toggle-read-container');
-  
-  const btn = document.createElement('button');
-  btn.setAttribute('type', 'button');
-  btn.setAttribute('aria-pressed', isRead ? 'true' : 'false');
-  btn.classList.add('toggle-read');
-  btn.textContent = 'Mark as read';
-  
-  btn.addEventListener('click', () => {
-    if (onToggleRead) onToggleRead(!isRead);
-  });
+  container.classList.add('completion-status');
   
   const glyph = document.createElement('span');
   glyph.setAttribute('aria-hidden', 'true');
-  glyph.textContent = isRead ? '☑' : '☐';
+  glyph.textContent = '→';
   
   const statusText = document.createElement('span');
-  statusText.textContent = isRead ? 'Read' : 'Not read yet';
   
-  container.appendChild(btn);
-  container.appendChild(document.createTextNode(' '));
+  const state = stateOf(entry);
+  if (state === 'completed') {
+    if (entry?.bestCorrect !== undefined && entry?.total !== undefined) {
+      statusText.textContent = `Completed · Best score ${entry.bestCorrect} of ${entry.total}`;
+    } else {
+      statusText.textContent = 'Completed';
+    }
+  } else {
+    statusText.textContent = 'Finish the quiz to complete this module.';
+  }
+  
   container.appendChild(glyph);
   container.appendChild(document.createTextNode(' '));
   container.appendChild(statusText);

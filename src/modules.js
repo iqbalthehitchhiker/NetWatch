@@ -132,7 +132,8 @@ export function stateOf(entry) {
     return 'not-started';
   }
   
-  if (hasRead && hasQuiz) {
+  // Module is completed as soon as quiz is finished
+  if (hasQuiz) {
     return 'completed';
   }
   
