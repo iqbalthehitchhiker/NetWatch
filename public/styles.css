@@ -5075,3 +5075,5 @@ div[data-snap] { transition: transform .2s ease, box-shadow .2s ease; }
     transition: none;
   }
 }
+
+.lb-note { font-size: 13px; color: var(--muted); margin: 8px 0 12px; }

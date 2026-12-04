@@ -401,6 +401,33 @@ function closeAllModals() {
 
 let _lbReq = 0;
 let _lbReady = false;
+let _postLoginAction = null;
+
+function _markAssessmentsTab(on) {
+  const el = document.getElementById('gnav-assessments');
+  if (!el) return;
+  if (el.classList && typeof el.classList.toggle === 'function') {
+    el.classList.toggle('active', on);
+  }
+  if (typeof el.setAttribute === 'function') {
+    if (on) {
+      el.setAttribute('aria-current', 'page');
+    } else if (typeof el.removeAttribute === 'function') {
+      el.removeAttribute('aria-current');
+    } else {
+      el.setAttribute('aria-current', '');
+    }
+  }
+}
+
+export function openAssessments() {
+  const role = getCurrentRole();
+  if (role === 'student') { openLeaderboard(); return; }
+  if (role === 'instructor') { showNotification('Assessments are available to student accounts.'); return; }
+  pendingLessonId = null;                 // guest: log in first, then land on the leaderboard
+  _postLoginAction = openLeaderboard;
+  openModal('modal-login');
+}
 
 function _fmtDuration(s) {
   if (!Number.isFinite(s)) return '-';
@@ -476,6 +503,7 @@ function _showLeaderboard() {
   }
   document.getElementById('lb-my-name').textContent = getStudentDisplayName() || 'your default name';
   document.getElementById('screen-leaderboard').classList.remove('hidden');
+  _markAssessmentsTab(true);
   updateGlobalNav();
   _loadLeaderboard();
 }
@@ -614,6 +642,7 @@ export function goToLanding() {
   const lbScreen = document.getElementById('screen-leaderboard');
   if (lbScreen) lbScreen.classList.add('hidden');
   hideModulesScreen();
+  _markAssessmentsTab(false);
 
   // Clear the "seen" flag so the landing screen renders fully again
   sessionStorage.removeItem('nw_intro_seen');
@@ -1068,6 +1097,7 @@ function renderSkillSelect() {
  */
 export function openLandingLogin() {
   pendingLessonId = null;  // No pending lesson — direct login from landing
+  _postLoginAction = null;
   openModal('modal-login');
 }
 
@@ -1297,6 +1327,8 @@ export function submitLogin() {
     btn.disabled   = false;
     btn.textContent = 'Sign In →';
     if (res.ok) {
+      const post = _postLoginAction;
+      _postLoginAction = null;
       setStudentSession(res.token, res.name, npm, 'quiz', res.displayName);
       closeModal('modal-login');
       
@@ -1342,6 +1374,8 @@ export function submitLogin() {
       // Otherwise, just go to Lesson Selection (direct login from landing).
       if (pendingLessonId) {
         _startAttemptGate(pendingLessonId);
+      } else if (post) {
+        post();
       } else {
         document.getElementById('screen-landing').classList.add('hidden');
         showLessonSelectScreen();
@@ -1365,6 +1399,8 @@ export function backFromLogin() {
   document.getElementById('login-password').value = '';
   _setLoginErrors(null, null, null);
   closeModal('modal-login');
+  
+  if (_postLoginAction) { _postLoginAction = null; pendingLessonId = null; return; }
   
   // ALWAYS return to Lesson Selection, never to Landing.
   // If student came from Landing (no pendingLessonId), they expressed intent
@@ -3062,7 +3098,7 @@ if (typeof window !== 'undefined') {
     // Nav
     exitSimulation, switchTab,
     // Landing
-    proceedToLessons, proceedToTeach, goToLanding, openModules, openLandingLogin, logoutStudent, logoutInstructor, logout,
+    proceedToLessons, proceedToTeach, goToLanding, openModules, openLandingLogin, openAssessments, logoutStudent, logoutInstructor, logout,
     // Sim controls
     startSimulation, resetSimulation,
     // Login
@@ -3244,6 +3280,7 @@ if (typeof window !== 'undefined') {
   window.submitInstructorLoginDirect = submitInstructorLoginDirect;
   window.openMyResults = openMyResults;
   window.openLeaderboard = openLeaderboard;
+  window.openAssessments = openAssessments;
   window.closeLeaderboard = closeLeaderboard;
   window.openDisplayNameModal = openDisplayNameModal;
   window.closeDisplayNameModal = closeDisplayNameModal;

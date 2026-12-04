@@ -41,7 +41,7 @@
     <nav class="gnav-landing-nav hidden" id="gnav-landing-nav" aria-label="Landing page sections">
       <button type="button" class="gnav-landing-link" id="gnav-learn" onclick="openModules()">Learn</button>
       <a href="#lp-modes" class="gnav-landing-link" data-section="lp-modes" data-nav="practice">Practice</a>
-      <span class="gnav-landing-link gnav-landing-link-disabled" aria-disabled="true" title="Coming soon">Assessments</span>
+      <button type="button" class="gnav-landing-link" id="gnav-assessments" onclick="openAssessments()">Assessments</button>
       <a href="#lp-evidence" class="gnav-landing-link" data-section="lp-evidence" data-nav="overview">Overview</a>
     </nav>
     
@@ -82,7 +82,6 @@
             <!-- Student: attempts count + my results link -->
             <span class="gnav-attempts hidden" id="gnav-attempts">—</span>
             <button class="gnav-link-btn hidden" id="gnav-my-results-btn" onclick="openMyResults()">My results</button>
-            <button class="gnav-link-btn" id="gnav-leaderboard-btn" onclick="openLeaderboard()">Leaderboard</button>
           </div>
           <button class="gnav-logout-btn" id="gnav-logout-btn" onclick="logout()" aria-label="Log out">
             Log out
@@ -686,7 +685,7 @@
 <div id="screen-leaderboard" class="hidden">
   <div class="select-container">
     <div class="lb-head">
-      <h2 class="lb-title">Leaderboard</h2>
+      <h2 class="lb-title">Assessments · Leaderboard</h2>
       <button class="btn btn-ghost" onclick="closeLeaderboard()">&larr; Back</button>
     </div>
     <div class="lb-controls">
@@ -694,10 +693,11 @@
       <label class="lb-label">Rank by
         <select id="lb-sort" class="login-input">
           <option value="score">Best score</option>
-          <option value="speed">Fastest time (score 80+)</option>
+          <option value="speed">Fastest time</option>
         </select>
       </label>
     </div>
+    <p class="lb-note">Shows the top 10 by best score. If fewer than 10 students have a result, all of them are shown.</p>
     <div class="lb-me">You appear as <strong id="lb-my-name"></strong>
       <button class="btn btn-ghost" onclick="openDisplayNameModal()">Change</button>
     </div>
