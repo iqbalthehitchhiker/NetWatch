@@ -1,7 +1,19 @@
 import { renderList } from './renderers/modules-list.js';
 import { renderViewer } from './renderers/modules-viewer.js';
 import { renderQuiz } from './renderers/modules-quiz.js';
-import { answer, next, isDone, isAnswered, createQuizState, score, stateOf } from './modules.js';
+import { 
+  answer, 
+  next, 
+  isDone, 
+  isAnswered, 
+  createQuizState, 
+  score, 
+  loadProgress,
+  markOpened,
+  setRead,
+  recordQuiz,
+  resetAll
+} from './modules.js';
 
 export function createModulesScreen(deps) {
   const { root, modules, glossary, skills, lessons, storage, onOpenSkill, onOpenLesson } = deps;
@@ -11,43 +23,6 @@ export function createModulesScreen(deps) {
   let quizState = null;
   let showSummary = false;
   let storageOk = true;
-  let entries = {};
-
-  function loadProgress() {
-    const result = { ok: true, entries: {} };
-    for (const mod of modules) {
-      try {
-        const state = storage.stateOf(mod.id);
-        result.entries[mod.id] = { state };
-      } catch {
-        result.ok = false;
-        storageOk = false;
-      }
-    }
-    entries = result.entries;
-    return result;
-  }
-
-  function markOpened(id) {
-    const result = storage.markOpened(id);
-    if (!result.ok) storageOk = false;
-  }
-
-  function setRead(id, val) {
-    const result = storage.setRead(id, val);
-    if (!result.ok) storageOk = false;
-  }
-
-  function recordQuiz(id, correct, total) {
-    const result = storage.recordQuiz(id, correct, total);
-    if (!result.ok) storageOk = false;
-  }
-
-  function resetAll() {
-    const result = storage.resetAll();
-    if (!result.ok) storageOk = false;
-    showList();
-  }
 
   function focusQuizFeedback() {
     setTimeout(() => {
@@ -62,10 +37,14 @@ export function createModulesScreen(deps) {
   function showList() {
     view = 'list';
     currentId = null;
-    const progress = loadProgress();
-    const node = renderList(modules, { ok: storageOk && progress.ok, entries }, {
+    const progress = loadProgress(storage, modules.map(m => m.id));
+    const node = renderList(modules, { ok: storageOk && progress.ok, entries: progress.entries }, {
       onOpen: showModule,
-      onReset: resetAll
+      onReset: () => {
+        const result = resetAll(storage, modules.map(m => m.id));
+        if (!result.ok) storageOk = false;
+        showList();
+      }
     });
     root.replaceChildren(node);
     setTimeout(() => {
@@ -86,18 +65,16 @@ export function createModulesScreen(deps) {
 
     view = 'viewer';
     currentId = id;
-    markOpened(id);
+    
+    const markResult = markOpened(storage, id);
+    if (!markResult.ok) storageOk = false;
 
     const currentIndex = modules.indexOf(mod);
     const prevModule = currentIndex > 0 ? modules[currentIndex - 1] : null;
     const nextModule = currentIndex < modules.length - 1 ? modules[currentIndex + 1] : null;
 
-    let entry;
-    try {
-      entry = storage.getEntry ? storage.getEntry(id) : undefined;
-    } catch {
-      entry = undefined;
-    }
+    const progress = loadProgress(storage, [id]);
+    const entry = progress.entries[id];
 
     const node = renderViewer(mod, {
       glossary,
@@ -110,7 +87,8 @@ export function createModulesScreen(deps) {
         onPrev: prevModule ? () => showModule(prevModule.id) : null,
         onNext: nextModule ? () => showModule(nextModule.id) : null,
         onToggleRead: (nextVal) => {
-          setRead(id, nextVal);
+          const result = setRead(storage, id, nextVal);
+          if (!result.ok) storageOk = false;
           showModule(id);
           setTimeout(() => {
             const toggle = root.querySelector('.toggle-read');
@@ -160,8 +138,9 @@ export function createModulesScreen(deps) {
           quizState = answer(quizState, i, quiz);
           if (isDone(quizState, quiz)) {
             const result = score(quizState, quiz);
-            recordQuiz(currentId, result.correct, result.total);
-            setRead(currentId, true);
+            const quizResult = recordQuiz(storage, currentId, result.correct, result.total);
+            const readResult = setRead(storage, currentId, true);
+            if (!quizResult.ok || !readResult.ok) storageOk = false;
           }
           renderQuizView();
           if (!isDone(quizState, quiz) || !showSummary) {

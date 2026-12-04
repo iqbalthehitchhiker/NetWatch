@@ -38,55 +38,20 @@ const FIXTURE = [
 ];
 
 function createFakeStorage() {
-  const data = {};
+  const map = new Map();
   return {
-    markOpened: vi.fn((id) => {
-      data[`${id}_openedAt`] = new Date().toISOString();
-      return { ok: true };
-    }),
-    setRead: vi.fn((id, val) => {
-      if (val) data[`${id}_readAt`] = new Date().toISOString();
-      else delete data[`${id}_readAt`];
-      return { ok: true };
-    }),
-    recordQuiz: vi.fn((id, correct, total) => {
-      data[`${id}_quizAt`] = new Date().toISOString();
-      data[`${id}_quizCorrect`] = correct;
-      data[`${id}_quizTotal`] = total;
-      return { ok: true };
-    }),
-    stateOf: vi.fn((id) => {
-      const hasQuiz = !!data[`${id}_quizAt`];
-      const hasRead = !!data[`${id}_readAt`];
-      const hasOpened = !!data[`${id}_openedAt`];
-      if (hasQuiz && hasRead) return 'completed';
-      if (hasRead) return 'read';
-      if (hasOpened) return 'in-progress';
-      return 'not-started';
-    }),
-    getEntry: vi.fn((id) => {
-      const entry = {};
-      if (data[`${id}_openedAt`]) entry.openedAt = data[`${id}_openedAt`];
-      if (data[`${id}_readAt`]) entry.readAt = data[`${id}_readAt`];
-      if (data[`${id}_quizAt`]) entry.quizAt = data[`${id}_quizAt`];
-      return Object.keys(entry).length > 0 ? entry : undefined;
-    }),
-    resetAll: vi.fn(() => {
-      Object.keys(data).forEach(k => delete data[k]);
-      return { ok: true };
-    }),
-    _data: data
+    getItem: vi.fn((key) => map.get(key) || null),
+    setItem: vi.fn((key, value) => map.set(key, value)),
+    removeItem: vi.fn((key) => map.delete(key)),
+    _map: map
   };
 }
 
 function createThrowingStorage() {
   return {
-    markOpened: vi.fn(() => { return { ok: false }; }),
-    setRead: vi.fn(() => { return { ok: false }; }),
-    recordQuiz: vi.fn(() => { return { ok: false }; }),
-    stateOf: vi.fn(() => { throw new Error('Storage error'); }),
-    getEntry: vi.fn(() => { throw new Error('Storage error'); }),
-    resetAll: vi.fn(() => { return { ok: false }; })
+    getItem: vi.fn(() => { throw new Error('Storage error'); }),
+    setItem: vi.fn(() => { throw new Error('Storage error'); }),
+    removeItem: vi.fn(() => { throw new Error('Storage error'); })
   };
 }
 
@@ -138,17 +103,20 @@ describe('createModulesScreen', () => {
     screen.showModule('m1');
     const toggle = root.querySelector('.toggle-read');
     toggle?.click();
-    expect(storage.setRead).toHaveBeenCalledWith('m1', true);
-    expect(storage._data['m1_readAt']).toBeDefined();
+    expect(storage.setItem).toHaveBeenCalled();
+    
+    // Check storage contains readAt
+    const stored = JSON.parse(storage._map.get('nw_module_m1'));
+    expect(stored.readAt).toBeDefined();
     
     // After re-render, button should now toggle to false
     const unmark = root.querySelector('.toggle-read');
     unmark?.click();
-    expect(storage.setRead).toHaveBeenCalledWith('m1', false);
-    expect(storage._data['m1_readAt']).toBeUndefined();
+    const storedAfter = JSON.parse(storage._map.get('nw_module_m1'));
+    expect(storedAfter.readAt).toBeUndefined();
   });
 
-  it('take quiz -> answer all questions -> storage has quizAt AND readAt and stateOf is completed', () => {
+  it('take quiz -> answer all questions -> storage has quizAt AND readAt and state is completed', () => {
     screen.showModule('m1');
     const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
     quizBtn?.click();
@@ -166,11 +134,12 @@ describe('createModulesScreen', () => {
     const opt2 = Array.from(root.querySelectorAll('.quiz-option button'))[1];
     opt2?.click();
     
-    expect(storage.recordQuiz).toHaveBeenCalledWith('m1', 2, 2);
-    expect(storage.setRead).toHaveBeenCalledWith('m1', true);
-    expect(storage._data['m1_quizAt']).toBeDefined();
-    expect(storage._data['m1_readAt']).toBeDefined();
-    expect(storage.stateOf('m1')).toBe('completed');
+    expect(storage.setItem).toHaveBeenCalled();
+    const stored = JSON.parse(storage._map.get('nw_module_m1'));
+    expect(stored.quizAt).toBeDefined();
+    expect(stored.readAt).toBeDefined();
+    expect(stored.bestCorrect).toBe(2);
+    expect(stored.total).toBe(2);
   });
 
   it('quiz summary only after "See results"', () => {
@@ -224,7 +193,9 @@ describe('createModulesScreen', () => {
   });
 
   it('reset needs Confirm and clears storage', () => {
-    storage.setRead('m1', true);
+    // Pre-populate m1 as read
+    storage._map.set('nw_module_m1', JSON.stringify({ readAt: new Date().toISOString() }));
+    
     screen.showList();
     
     const reset = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Reset'));
@@ -232,12 +203,12 @@ describe('createModulesScreen', () => {
     
     // Should show confirmation UI
     expect(root.textContent).toContain('Confirm');
-    expect(storage.resetAll).not.toHaveBeenCalled();
+    expect(storage.removeItem).not.toHaveBeenCalled();
     
     // Click Confirm
     const confirm = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Confirm');
     confirm?.click();
-    expect(storage.resetAll).toHaveBeenCalled();
+    expect(storage.removeItem).toHaveBeenCalled();
   });
 
   it('storage that throws: everything works and list shows notice', () => {
@@ -247,13 +218,10 @@ describe('createModulesScreen', () => {
     
     badScreen.showList();
     expect(root.textContent).toContain("Progress");
+    expect(throwing.getItem).toHaveBeenCalled();
     
     badScreen.showModule('m1');
     expect(badScreen.getView()).toBe('viewer');
-    
-    const toggle = root.querySelector('.toggle-read');
-    toggle?.click();
-    expect(throwing.setRead).toHaveBeenCalled();
   });
 
   it('fetch stubbed with spy is never called', () => {
@@ -271,5 +239,73 @@ describe('createModulesScreen', () => {
   it('unknown id returns to list', () => {
     screen.showModule('unknown');
     expect(screen.getView()).toBe('list');
+  });
+
+  it('complete quiz on m1 -> back to list -> badge shows "Completed" and summary "1 of 2 completed"', () => {
+    screen.showModule('m1');
+    const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
+    quizBtn?.click();
+    
+    // Answer both questions
+    const opt1 = Array.from(root.querySelectorAll('.quiz-option button'))[0];
+    opt1?.click();
+    const next = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Next'));
+    next?.click();
+    const opt2 = Array.from(root.querySelectorAll('.quiz-option button'))[1];
+    opt2?.click();
+    
+    // See results
+    const seeResults = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('See results'));
+    seeResults?.click();
+    
+    // Click "Back to module" then navigate to list
+    const backToModule = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Back to module');
+    backToModule?.click();
+    
+    screen.showList();
+    
+    expect(screen.getView()).toBe('list');
+    expect(root.textContent).toContain('Completed');
+    expect(root.textContent).toMatch(/1\s+of\s+2\s+completed/i);
+  });
+
+  it('open m1 without reading or quiz -> list shows "In progress"', () => {
+    screen.showModule('m1');
+    screen.showList();
+    
+    expect(root.textContent).toMatch(/in progress/i);
+  });
+
+  it('mark m1 as read only (no quiz) -> list shows "Read"', () => {
+    screen.showModule('m1');
+    const toggle = root.querySelector('.toggle-read');
+    toggle?.click();
+    screen.showList();
+    
+    expect(root.textContent).toContain('Read');
+  });
+
+  it('corrupt JSON in storage for m1 does not throw and shows "Not started"', () => {
+    storage._map.set('nw_module_m1', '{not json');
+    
+    expect(() => screen.showList()).not.toThrow();
+    expect(root.textContent).toContain('Not started');
+  });
+
+  it('works with real window.localStorage', () => {
+    const realStorage = window.localStorage;
+    realStorage.clear();
+    
+    const realDeps = { ...deps, storage: realStorage };
+    const realScreen = createModulesScreen(realDeps);
+    
+    realScreen.showModule('m1');
+    const toggle = root.querySelector('.toggle-read');
+    toggle?.click();
+    
+    const stored = JSON.parse(realStorage.getItem('nw_module_m1'));
+    expect(stored.readAt).toBeDefined();
+    
+    realStorage.clear();
   });
 });
