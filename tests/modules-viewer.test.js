@@ -733,6 +733,76 @@ describe('renderViewer — XSS prevention', () => {
 // ─── Other Buttons ────────────────────────────────────────────────────────────
 
 describe('renderViewer — other buttons', () => {
+  it('Back button shows "Back to list" by default', () => {
+    const module = {
+      id: 'm0',
+      title: 'Test Module',
+      estimatedMinutes: 5,
+      goal: 'Goal',
+      sections: [],
+      takeaways: ['A'],
+      prepares: { skills: [], lessons: [] },
+      quiz: []
+    };
+    const ctx = {
+      glossary: {},
+      modules: [module],
+      entry: undefined,
+      skills: [],
+      lessons: [],
+      handlers: {
+        onBack: () => {},
+        onPrev: () => {},
+        onNext: () => {},
+        onToggleRead: () => {},
+        onOpenQuiz: () => {},
+        onOpenModule: () => {},
+        onOpenSkill: () => {},
+        onOpenLesson: () => {}
+      }
+    };
+    
+    const el = renderViewer(module, ctx);
+    const backBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent === 'Back to list');
+    expect(backBtn).toBeTruthy();
+  });
+
+  it('Back button shows custom backLabel when provided', () => {
+    const module = {
+      id: 'm0',
+      title: 'Test Module',
+      estimatedMinutes: 5,
+      goal: 'Goal',
+      sections: [],
+      takeaways: ['A'],
+      prepares: { skills: [], lessons: [] },
+      quiz: []
+    };
+    const ctx = {
+      glossary: {},
+      modules: [module],
+      entry: undefined,
+      skills: [],
+      lessons: [],
+      backLabel: 'Back',
+      handlers: {
+        onBack: () => {},
+        onPrev: () => {},
+        onNext: () => {},
+        onToggleRead: () => {},
+        onOpenQuiz: () => {},
+        onOpenModule: () => {},
+        onOpenSkill: () => {},
+        onOpenLesson: () => {}
+      }
+    };
+    
+    const el = renderViewer(module, ctx);
+    const backBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent === 'Back');
+    expect(backBtn).toBeTruthy();
+    expect(el.textContent).not.toContain('Back to list');
+  });
+
   it('has Back button that calls onBack', () => {
     const module = {
       id: 'm0',

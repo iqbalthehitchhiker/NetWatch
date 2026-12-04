@@ -649,6 +649,43 @@ export function openModules() {
     return;
   }
 
+  _enterModules();
+  _modulesScreen.setReturnHandler(null);
+  _modulesScreen.showList();
+}
+
+/**
+ * openModule — Open a specific module directly (from a card).
+ * Returns to the specified screen (skills/lessons/landing) when Back is clicked.
+ * Does nothing if a simulation is active.
+ */
+export function openModule(moduleId, returnTo) {
+  // Block if simulation is running
+  if (document.getElementById('app').classList.contains('active')) {
+    return;
+  }
+
+  _enterModules();
+  
+  // Set return handler based on returnTo parameter
+  _modulesScreen.setReturnHandler(() => {
+    if (returnTo === 'skills') {
+      showSkillSelectScreen();
+    } else if (returnTo === 'lessons') {
+      showLessonSelectScreen();
+    } else {
+      goToLanding();
+    }
+  });
+  
+  _modulesScreen.showModule(moduleId);
+}
+
+/**
+ * _enterModules — Private helper to show modules screen and initialize controller.
+ * Sets Learn tab active and updates global nav.
+ */
+function _enterModules() {
   // Hide all other screens
   document.getElementById('screen-landing').classList.add('hidden');
   document.getElementById('screen-select').classList.add('hidden');
@@ -678,8 +715,6 @@ export function openModules() {
       }
     });
   }
-
-  _modulesScreen.showList();
 
   // Set Learn tab as active
   const landingNav = document.getElementById('gnav-landing-nav');
@@ -3152,6 +3187,8 @@ if (typeof window !== 'undefined') {
   window.goToLanding = goToLanding;
   window.proceedToLessons = proceedToLessons;
   window.proceedToTeach = proceedToTeach;
+  window.openModules = openModules;
+  window.openModule = openModule;
   
   // Auth & Login
   window.openLandingLogin = openLandingLogin;

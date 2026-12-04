@@ -23,6 +23,7 @@ export function createModulesScreen(deps) {
   let quizState = null;
   let showSummary = false;
   let storageOk = true;
+  let returnHandler = null;
 
   function focusQuizFeedback() {
     setTimeout(() => {
@@ -82,8 +83,9 @@ export function createModulesScreen(deps) {
       entry,
       skills,
       lessons,
+      backLabel: returnHandler ? 'Back' : undefined,
       handlers: {
-        onBack: showList,
+        onBack: returnHandler ? () => returnHandler() : showList,
         onPrev: prevModule ? () => showModule(prevModule.id) : null,
         onNext: nextModule ? () => showModule(nextModule.id) : null,
         onToggleRead: (nextVal) => {
@@ -197,5 +199,9 @@ export function createModulesScreen(deps) {
     return view;
   }
 
-  return { showList, showModule, getView };
+  function setReturnHandler(fn) {
+    returnHandler = fn;
+  }
+
+  return { showList, showModule, getView, setReturnHandler };
 }

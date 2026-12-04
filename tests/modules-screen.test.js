@@ -225,6 +225,57 @@ describe('createModulesScreen', () => {
     expect(screen.getView()).toBe('list');
   });
 
+  it('setReturnHandler makes module viewer show Back button that calls handler', () => {
+    let handlerCalled = false;
+    screen.setReturnHandler(() => { handlerCalled = true; });
+    screen.showModule('m1');
+    
+    // Should show "Back" not "Back to list"
+    const backBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Back' && !b.textContent.includes('to'));
+    expect(backBtn).toBeTruthy();
+    expect(root.textContent).not.toContain('Back to list');
+    
+    // Clicking calls handler and does NOT show list
+    backBtn?.click();
+    expect(handlerCalled).toBe(true);
+    expect(screen.getView()).toBe('viewer'); // Still in viewer
+  });
+
+  it('Previous/Next preserve custom Back label after setReturnHandler', () => {
+    screen.setReturnHandler(() => {});
+    screen.showModule('m1');
+    
+    // Should show "Back"
+    expect(root.textContent).toContain('Back');
+    expect(root.textContent).not.toContain('Back to list');
+    
+    // Click Next to m2
+    const nextBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Next');
+    nextBtn?.click();
+    
+    // Still shows "Back" not "Back to list"
+    expect(root.textContent).toContain('Back');
+    expect(root.textContent).not.toContain('Back to list');
+  });
+
+  it('setReturnHandler(null) restores Back to list behavior', () => {
+    screen.setReturnHandler(() => {});
+    screen.showModule('m1');
+    expect(root.textContent).toContain('Back');
+    
+    // Clear handler
+    screen.setReturnHandler(null);
+    screen.showModule('m1');
+    
+    // Should show "Back to list"
+    const backToListBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Back to list');
+    expect(backToListBtn).toBeTruthy();
+    
+    // Clicking shows list
+    backToListBtn?.click();
+    expect(screen.getView()).toBe('list');
+  });
+
   it('reset needs Confirm and clears storage', () => {
     // Pre-populate m1 as read
     storage._map.set('nw_module_m1', JSON.stringify({ readAt: new Date().toISOString() }));

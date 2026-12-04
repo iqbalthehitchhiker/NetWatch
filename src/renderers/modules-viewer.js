@@ -100,7 +100,7 @@ function renderTopNav(module, ctx) {
   // Back button
   const backBtn = document.createElement('button');
   backBtn.setAttribute('type', 'button');
-  backBtn.textContent = 'Back to list';
+  backBtn.textContent = ctx.backLabel || 'Back to list';
   backBtn.addEventListener('click', () => {
     if (ctx.handlers?.onBack) ctx.handlers.onBack();
   });

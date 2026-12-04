@@ -144,6 +144,92 @@ describe('Modules screen navigation (real HTML)', () => {
     expect(root.textContent).toContain('Not started');
   });
 
+  it('openModule with returnTo="skills" shows module with Back button, clicking returns to skills screen', () => {
+    app.openModule('m0-how-netwatch-works', 'skills');
+    
+    const screen = document.getElementById('screen-modules');
+    expect(screen.classList.contains('hidden')).toBe(false);
+    
+    // Should show module viewer with "How NetWatch Works"
+    const h1 = screen.querySelector('h1');
+    expect(h1.textContent).toContain('How NetWatch Works');
+    
+    // Should show "Back" button (not "Back to list")
+    const backBtn = Array.from(screen.querySelectorAll('button')).find(b => b.textContent === 'Back' && !b.textContent.includes('to'));
+    expect(backBtn).toBeTruthy();
+    
+    // Click Back
+    backBtn?.click();
+    
+    // Should hide #screen-modules and show #screen-select with skill-grid visible
+    expect(screen.classList.contains('hidden')).toBe(true);
+    const select = document.getElementById('screen-select');
+    expect(select.classList.contains('hidden')).toBe(false);
+    
+    const skillGrid = document.getElementById('skill-grid');
+    const lessonGrid = document.getElementById('lesson-grid');
+    expect(skillGrid.style.display).not.toBe('none');
+    expect(lessonGrid.style.display).toBe('none');
+    
+    // Learn tab should not be active
+    const learnTab = document.getElementById('gnav-learn');
+    expect(learnTab.classList.contains('active')).toBe(false);
+  });
+
+  it('openModule with returnTo="lessons" shows module with Back button, clicking returns to lessons screen', () => {
+    app.openModule('m0-how-netwatch-works', 'lessons');
+    
+    const screen = document.getElementById('screen-modules');
+    expect(screen.classList.contains('hidden')).toBe(false);
+    
+    // Should show "Back" button
+    const backBtn = Array.from(screen.querySelectorAll('button')).find(b => b.textContent === 'Back' && !b.textContent.includes('to'));
+    expect(backBtn).toBeTruthy();
+    
+    // Click Back
+    backBtn?.click();
+    
+    // Should show lesson-grid visible, skill-grid hidden
+    const select = document.getElementById('screen-select');
+    expect(select.classList.contains('hidden')).toBe(false);
+    
+    const skillGrid = document.getElementById('skill-grid');
+    const lessonGrid = document.getElementById('lesson-grid');
+    expect(lessonGrid.style.display).not.toBe('none');
+    expect(skillGrid.style.display).toBe('none');
+  });
+
+  it('openModule does nothing while #app has class "active"', () => {
+    const appEl = document.getElementById('app');
+    appEl.classList.add('active');
+    
+    app.openModule('m0-how-netwatch-works', 'skills');
+    
+    // #screen-modules should still be hidden
+    expect(document.getElementById('screen-modules').classList.contains('hidden')).toBe(true);
+  });
+
+  it('after openModule deep link, clicking Learn tab opens list with Back to list', () => {
+    app.openModule('m0-how-netwatch-works', 'skills');
+    
+    // Click Learn tab (call openModules programmatically)
+    app.openModules();
+    
+    // Should show modules list
+    const root = document.getElementById('modules-root');
+    expect(root.textContent).toContain('How NetWatch Works');
+    const moduleCard = root.querySelector('.module-card');
+    expect(moduleCard).toBeTruthy();
+    
+    // Now opening a module from the list should show "Back to list"
+    const openBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Open');
+    expect(openBtn).toBeTruthy();
+    openBtn.click();
+    
+    const backToListBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Back to list');
+    expect(backToListBtn).toBeTruthy();
+  });
+
   it('proceedToTeach() after openModules() hides #screen-modules and clears Learn tab', () => {
     app.openModules();
     
