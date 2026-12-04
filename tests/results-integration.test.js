@@ -188,7 +188,8 @@ async function test3_reusingAttemptIdReturns409() {
 
 async function test4_leaderboardHidesIdentity() {
   console.log('\n[Test 4] leaderboard exposes display name only');
-  const res = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score');
+  const res = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score')
+    .set('Authorization', `Bearer ${studentToken}`);
   assertEqual(res.status, 200, 'GET /api/leaderboard should return 200');
   assertEqual(res.body.length, 1, 'Leaderboard should have 1 row');
   const row = res.body[0];
@@ -209,7 +210,8 @@ async function test5_displayNameEditing() {
     .set('Authorization', `Bearer ${studentToken}`).send({ displayName: '  Budi   S  ' });
   assertEqual(ok.status, 200, 'Valid display name should return 200');
   assertEqual(ok.body.displayName, 'Budi S', 'Display name should be trimmed and collapsed');
-  const lb = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score');
+  const lb = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score')
+    .set('Authorization', `Bearer ${studentToken}`);
   assertEqual(lb.body[0].displayName, 'Budi S', 'Leaderboard should show the edited name');
   const noAuth = await request(app).patch('/api/auth/display-name').send({ displayName: 'Hacker' });
   assertEqual(noAuth.status, 401, 'PATCH without a token should return 401');
@@ -265,7 +267,8 @@ async function test7_bulkStudentHardening() {
   assertEqual(r3.status, 'created', 'Third entry should be created');
   
   // Check leaderboard does NOT contain '5550002' anywhere (no results yet)
-  const lb = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score');
+  const lb = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score')
+    .set('Authorization', `Bearer ${studentToken}`);
   const lbJson = JSON.stringify(lb.body);
   assert(!lbJson.includes('5550002'), 'Leaderboard must not contain 5550002 (no results)');
   
@@ -298,7 +301,8 @@ async function test8_top10Leaderboard() {
   }
   
   // Test sort=score
-  const scoreRes = await request(app).get('/api/leaderboard?lesson=lb_top10_lesson&sort=score');
+  const scoreRes = await request(app).get('/api/leaderboard?lesson=lb_top10_lesson&sort=score')
+    .set('Authorization', `Bearer ${studentToken}`);
   assertEqual(scoreRes.status, 200, 'GET /api/leaderboard should return 200');
   assertEqual(scoreRes.body.length, 10, 'Leaderboard should have exactly 10 rows');
   
@@ -329,7 +333,8 @@ async function test8_top10Leaderboard() {
   assertEqual(JSON.stringify(keys), JSON.stringify(['rank', 'displayName', 'score', 'durationSeconds']), 'Row keys must match exactly');
   
   // Test sort=speed (same 10 players, ordered by duration)
-  const speedRes = await request(app).get('/api/leaderboard?lesson=lb_top10_lesson&sort=speed');
+  const speedRes = await request(app).get('/api/leaderboard?lesson=lb_top10_lesson&sort=speed')
+    .set('Authorization', `Bearer ${studentToken}`);
   assertEqual(speedRes.status, 200, 'GET /api/leaderboard with sort=speed should return 200');
   assertEqual(speedRes.body.length, 10, 'Leaderboard with sort=speed should have exactly 10 rows');
   
@@ -358,7 +363,8 @@ async function test9_fewResultsLeaderboard() {
       .run(npm, 'lb_few_lesson', 'correct', 50 + i, 0, 0, null, 100 + i);
   }
   
-  const res = await request(app).get('/api/leaderboard?lesson=lb_few_lesson&sort=score');
+  const res = await request(app).get('/api/leaderboard?lesson=lb_few_lesson&sort=score')
+    .set('Authorization', `Bearer ${studentToken}`);
   assertEqual(res.status, 200, 'GET /api/leaderboard should return 200');
   assertEqual(res.body.length, 3, 'Leaderboard should have exactly 3 rows');
   
@@ -368,7 +374,8 @@ async function test9_fewResultsLeaderboard() {
 async function test10_overallLeaderboard() {
   console.log('\n[Test 10] overall leaderboard shows top 10 with lessonsDone and avgScore, no npm');
   
-  const res = await request(app).get('/api/leaderboard?lesson=overall&sort=score');
+  const res = await request(app).get('/api/leaderboard?lesson=overall&sort=score')
+    .set('Authorization', `Bearer ${studentToken}`);
   assertEqual(res.status, 200, 'GET /api/leaderboard with lesson=overall should return 200');
   assertEqual(res.body.length, 10, 'Overall leaderboard should have exactly 10 rows');
   
@@ -404,7 +411,8 @@ async function test11_incorrectOutcomeNeverAppears() {
   db.prepare('INSERT INTO Result_Records (npm, lesson_id, outcome, score, hints_used, wrong_answers, attempt_id, duration_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
     .run(npm, 'lb_few_lesson', 'incorrect', 100, 0, 0, null, 50);
   
-  const res = await request(app).get('/api/leaderboard?lesson=lb_few_lesson&sort=score');
+  const res = await request(app).get('/api/leaderboard?lesson=lb_few_lesson&sort=score')
+    .set('Authorization', `Bearer ${studentToken}`);
   assertEqual(res.status, 200, 'GET /api/leaderboard should return 200');
   
   // Check that IncorrectPlayer does not appear
@@ -412,6 +420,36 @@ async function test11_incorrectOutcomeNeverAppears() {
   assert(!resJson.includes('IncorrectPlayer'), 'IncorrectPlayer with incorrect outcome should not appear');
   
   console.log('PASS Test 11 passed');
+}
+
+async function test12_leaderboardAuthGate() {
+  console.log('\n[Test 12] leaderboard requires student authentication');
+  
+  // No Authorization header gives 401
+  const noAuth = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score');
+  assertEqual(noAuth.status, 401, 'No Authorization header should return 401');
+  assert(noAuth.body.error.includes('Authentication required') || noAuth.body.error.includes('required'), 'Error should mention authentication');
+  
+  // Garbage token gives 401
+  const badToken = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score')
+    .set('Authorization', 'Bearer garbage-token-xyz');
+  assertEqual(badToken.status, 401, 'Garbage token should return 401');
+  assert(badToken.body.error.includes('Invalid') || badToken.body.error.includes('expired'), 'Error should mention invalid token');
+  
+  // Instructor token gives 403
+  const instructorToken = jwt.sign({ sub: 'instructor1', role: 'instructor', name: 'Test Instructor' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  const instructorRes = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score')
+    .set('Authorization', `Bearer ${instructorToken}`);
+  assertEqual(instructorRes.status, 403, 'Instructor token should return 403');
+  assert(instructorRes.body.error.includes('Student') || instructorRes.body.error.includes('required'), 'Error should mention student account required');
+  
+  // Student token gives 200 and an array
+  const studentRes = await request(app).get('/api/leaderboard?lesson=' + testLesson + '&sort=score')
+    .set('Authorization', `Bearer ${studentToken}`);
+  assertEqual(studentRes.status, 200, 'Student token should return 200');
+  assert(Array.isArray(studentRes.body), 'Response should be an array');
+  
+  console.log('PASS Test 12 passed');
 }
 
 // Run all tests
@@ -432,6 +470,7 @@ async function test11_incorrectOutcomeNeverAppears() {
     await test9_fewResultsLeaderboard();
     await test10_overallLeaderboard();
     await test11_incorrectOutcomeNeverAppears();
+    await test12_leaderboardAuthGate();
     await teardown();
 
     console.log(`\n=== SUMMARY ===`);

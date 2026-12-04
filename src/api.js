@@ -325,7 +325,7 @@ export async function bulkResetAttempts(npms, lessonId) {
 
 export async function fetchLeaderboard({ lesson = 'overall', sort = 'score' } = {}) {
   const qs = new URLSearchParams({ lesson, sort });
-  const { ok, status, data } = await get('/api/leaderboard?' + qs.toString());
+  const { ok, status, data } = await get('/api/leaderboard?' + qs.toString(), getSessionToken());
   if (ok) return { ok: true, rows: Array.isArray(data) ? data : [] };
   return { ok: false, status, error: (data && data.error) || 'Could not load leaderboard' };
 }

@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { getLeaderboard } from '../db.js';
+import { requireStudent } from '../middleware/auth.js';
 
 const router = Router();
 
-router.get('/', (req, res) => {
+router.get('/', requireStudent, (req, res) => {
   const lessonId = typeof req.query.lesson === 'string' && req.query.lesson !== 'overall'
     ? req.query.lesson : null;
   const sort = req.query.sort === 'speed' ? 'speed' : 'score';
