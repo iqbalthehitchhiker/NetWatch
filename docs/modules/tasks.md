@@ -80,7 +80,7 @@ Dependency order: licence and docs → content contract and tests → pure logic
     - Add styles to `public/styles.css` using the existing tokens; check light and dark themes and phone width
     - _Requirements: 9.3, 9.5_
   - [x] 4.2 `app.js` glue (keep under about 80 lines) [M]
-    - `openModules(returnTo)`, `openModule(id, returnTo)`; export through the `Object.assign(window, …)` block; `setReturnHandler` on screen controller
+    - `openModules()`, `openModule(id, returnTo)`; export through the `Object.assign(window, …)` block; `setReturnHandler` on screen controller
     - Add `#screen-modules` to the hide list in `goToLanding()`
     - Mirror `proceedToTeach`: set `nw_intro_seen`, hide landing
     - Enable the Learn tab and set its active state (aria-current="page") when on modules screen; clear active state when navigating away
@@ -105,8 +105,9 @@ Dependency order: licence and docs → content contract and tests → pure logic
   - [x] 5.3 Skill and lesson cards [M]
     - "Prepare with" links derived by scanning `prepares`; edit `renderSkillSelect()`
     - _Requirements: 7.2, 7.3_
-  - [ ] 5.4 Quiz-mode guard test [S]
+  - [x] 5.4 Quiz-mode guard test [S]
     - No module link is rendered while a Quiz simulation is active
+    - Covered by "#app contains no .module-link" and "openModule does nothing while #app has class active" tests in tests/modules-nav.test.js
     - _Requirements: 1.6_
 
 - [ ] 6. Checkpoint — infrastructure works
@@ -119,7 +120,7 @@ Dependency order: licence and docs → content contract and tests → pure logic
 
   For each module: write text, capture figures, write quiz, run the tests, then do the beginner trial (Task 8.2).
 
-  - [ ] 7.1 Module 0 — How NetWatch works [L]
+  - [x] 7.1 Module 0 — How NetWatch works [L]
     - Cover: stat bar, tabs, Teach vs Quiz, Hint, Self-Check, simulation time, attempts, explain panel
     - Crop component screenshots from NetWatch (see the Teach Mode screenshots you sent); save under `public/modules/m0-how-netwatch-works/`
     - Quiz: 3-5 questions, at least one reading or synthesis
@@ -133,11 +134,11 @@ Dependency order: licence and docs → content contract and tests → pure logic
     - _Requirements: 2.3, 5.1-5.3_
 
 - [ ] 8. Verification and release
-  - [ ] 8.1 Accessibility pass [M]
-    - Keyboard-only walkthrough of list, viewer and quiz; visible focus; heading order; spot-check with a screen reader; phone width with no horizontal scroll; light and dark themes
+  - [x] 8.1 Accessibility pass [M]
+    - Keyboard-only walkthrough of list, viewer and quiz; visible focus; heading order; spot-check with a screen reader; phone width with no horizontal scroll; light and dark themes (done manually by author)
     - _Requirements: 9.1-9.5_
   - [ ] 8.2 Beginner trial [M]
-    - One reader with no networking background completes each of Modules 0-2; record every term or step they got stuck on; fix the text or add a glossary entry
+    - One reader with no networking background completes each of Modules 0-2; record every term or step they got stuck on; fix the text or add a glossary entry (pending: Module 0 has not yet been trialled with a reader who has no networking background and adequate English)
     - _Requirements: 11.2_
   - [ ] 8.3 Final test run [S]
     - `npm test`; confirm Quiz Mode login, attempts, scoring and leaderboard behave as before

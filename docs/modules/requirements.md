@@ -173,7 +173,7 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 
 #### Acceptance Criteria
 
-1. THE first release SHALL contain Module 0 (How NetWatch works), Module 1 (What network monitoring is) and Module 2 (Network vocabulary). Later Modules SHALL be added one at a time.
+1. THE first release SHALL contain Module 0 (How NetWatch works). Module 1 (What network monitoring is) and Module 2 (Network vocabulary) SHALL be added after it, one at a time, like any later Module.
 2. BEFORE each Module is released, at least one reader with no networking background SHALL complete it, and any term they did not understand SHALL be defined or linked.
 
 ---
