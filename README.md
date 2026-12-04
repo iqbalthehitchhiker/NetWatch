@@ -32,24 +32,30 @@ There are two modes:
 
 **Quiz mode** requires a student account. Explanations are hidden. You investigate on your own and submit a root-cause diagnosis from multiple-choice options.
 
+![Quiz mode](screenshots/quiz-mode.png)
+
+Quiz rules:
+- Each student gets **3 attempts per scenario**.
+- Score = `100 − (10 × hints used) − (20 × wrong submissions)`, clamped to 0–100. An incorrect diagnosis scores 0.
+- The score is computed on the server and results are stored server-side.
+- A leaderboard ranks students by best score or fastest time. Only scores of 80 or above qualify, and only display names are shown, never student IDs.
+
+Instructors can add students in bulk, view all results, and reset attempt limits (with a backup of the old counters kept for audit).
+
 ## Learning Modules
 
 Learning Modules provide short reading lessons and practice quizzes before you start investigating incidents. Each module teaches one idea about network monitoring in 3 to 10 minutes using plain text and annotated screenshots. No login required.
 
-Access modules from the **Learn** tab in the navbar, or from the "Prepare with" links on Skill and Lesson cards.
+Access modules from the **Learn** tab in the navbar, from the "Prepare with" links on Skill cards, or from the "Recommended modules" links on lesson cards.
 
 What you get:
 
-- **Reading content** with figures showing NetWatch components and real monitoring tools
+- **Reading content** with annotated screenshots of NetWatch
 - **Key takeaways** at the end of each module
 - **A practice quiz** with immediate feedback on every answer (not graded, unlimited retries)
 - **Progress tracking** in your browser (no server, no personal info stored)
 
-Modules cover:
-
-- How NetWatch works (the interface, tabs, scoring, self-checks)
-- What network monitoring is (symptoms vs causes, baselines, reasoning from evidence)
-- Network vocabulary (terms used in the Explain Panel and scenarios)
+Currently available: **How NetWatch works** (the interface, tabs, scoring and self-checks). More modules are planned.
 
 Where things live:
 
@@ -70,16 +76,6 @@ The content test checks that all references resolve, the quiz has 3 to 5 questio
 Progress is stored only in the browser under keys like `nw_module_<id>`. A module is **Completed** when its quiz is finished (any score). Use **Reset progress** on the Learn list to clear it.
 
 Known limitation: quiz answers are in client code (`src/modules-content.js`), so the quiz is a practice tool, not an assessment. This is consistent with Teach Mode, where explanations are always visible. Quiz Mode is the place for graded work.
-
-![Quiz mode](screenshots/quiz-mode.png)
-
-Quiz rules:
-- Each student gets **3 attempts per scenario**.
-- Score = `100 − (10 × hints used) − (20 × wrong submissions)`, clamped to 0–100. An incorrect diagnosis scores 0.
-- The score is computed on the server and results are stored server-side.
-- A leaderboard ranks students by best score or fastest time. Only scores of 80 or above qualify, and only display names are shown, never student IDs.
-
-Instructors can add students in bulk, view all results, and reset attempt limits (with a backup of the old counters kept for audit).
 
 ## Quick start
 
