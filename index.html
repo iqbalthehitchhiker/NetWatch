@@ -39,7 +39,7 @@
 
     <!-- MIDDLE: landing nav links (visible on landing) or sim context (visible in simulation) -->
     <nav class="gnav-landing-nav hidden" id="gnav-landing-nav" aria-label="Landing page sections">
-      <span class="gnav-landing-link gnav-landing-link-disabled" aria-disabled="true" tabindex="-1" title="Coming soon">Learn</span>
+      <button type="button" class="gnav-landing-link" id="gnav-learn" onclick="openModules()">Learn</button>
       <a href="#lp-modes" class="gnav-landing-link" data-section="lp-modes" data-nav="practice">Practice</a>
       <span class="gnav-landing-link gnav-landing-link-disabled" aria-disabled="true" title="Coming soon">Assessments</span>
       <a href="#lp-evidence" class="gnav-landing-link" data-section="lp-evidence" data-nav="overview">Overview</a>
@@ -705,6 +705,13 @@
     <div class="lb-table-wrap">
       <table class="lb-table"><thead id="lb-thead"></thead><tbody id="lb-tbody"></tbody></table>
     </div>
+  </div>
+</div>
+
+<!-- ══════════════ MODULES (LEARN) ══════════════ -->
+<div id="screen-modules" class="hidden">
+  <div class="select-container">
+    <div id="modules-root"></div>
   </div>
 </div>
 

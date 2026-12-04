@@ -5,6 +5,7 @@
  */
 
 import { LESSONS, SKILLS, DEVICE_TYPES, TOPOLOGIES } from './lessons.js';
+import { MODULES } from './modules-content.js';
 import { EXPLAIN_CONTENT } from './explain-content.js';
 import { createInitialState, tick, findNode, pushLog } from './engine.js';
 import {
@@ -28,6 +29,7 @@ import {
   minimizeSelfCheck, reopenSelfCheck,
   getSelfCheckProgress,
 } from './self-check.js';
+import { createModulesScreen } from './modules-screen.js';
 
 // ─── Module-level state ───────────────────────────────────────────────────────
 
@@ -592,6 +594,15 @@ export function goToLanding() {
   document.getElementById('screen-manage-students').classList.add('hidden');
   const lbScreen = document.getElementById('screen-leaderboard');
   if (lbScreen) lbScreen.classList.add('hidden');
+  const modulesScreen = document.getElementById('screen-modules');
+  if (modulesScreen) modulesScreen.classList.add('hidden');
+
+  // Clear Learn tab active state
+  const learnTab = document.getElementById('gnav-learn');
+  if (learnTab && typeof learnTab.removeAttribute === 'function') {
+    learnTab.classList.remove('active');
+    learnTab.removeAttribute('aria-current');
+  }
 
   // Clear the "seen" flag so the landing screen renders fully again
   sessionStorage.removeItem('nw_intro_seen');
@@ -599,6 +610,134 @@ export function goToLanding() {
   updateGlobalNav();   // Update nav state now that landing is visible
 
   // Scroll back to top in case the user had scrolled down
+  window.scrollTo(0, 0);
+}
+
+// ─── Modules (Learn) screen ───────────────────────────────────────────────────
+
+let _modulesScreen = null;
+
+/**
+ * Open the Learn modules screen.
+ * Does nothing if a simulation is active.
+ */
+export function openModules() {
+  // Block if simulation is running
+  if (document.getElementById('app').classList.contains('active')) {
+    return;
+  }
+
+  // Hide all other screens
+  document.getElementById('screen-landing').classList.add('hidden');
+  document.getElementById('screen-select').classList.add('hidden');
+  document.getElementById('screen-manage-students').classList.add('hidden');
+  const lbScreen = document.getElementById('screen-leaderboard');
+  if (lbScreen) lbScreen.classList.add('hidden');
+
+  // Show modules screen
+  document.getElementById('screen-modules').classList.remove('hidden');
+
+  // Create controller lazily
+  if (!_modulesScreen) {
+    // Create in-memory storage that matches the modules.js API
+    const storage = {
+      markOpened: (id) => {
+        try {
+          const key = `nw_module_${id}`;
+          const entry = JSON.parse(localStorage.getItem(key) || '{}');
+          if (!entry.openedAt) entry.openedAt = new Date().toISOString();
+          localStorage.setItem(key, JSON.stringify(entry));
+          return { ok: true };
+        } catch { return { ok: false }; }
+      },
+      setRead: (id, val) => {
+        try {
+          const key = `nw_module_${id}`;
+          const entry = JSON.parse(localStorage.getItem(key) || '{}');
+          if (val) entry.readAt = new Date().toISOString();
+          else delete entry.readAt;
+          localStorage.setItem(key, JSON.stringify(entry));
+          return { ok: true };
+        } catch { return { ok: false }; }
+      },
+      recordQuiz: (id, correct, total) => {
+        try {
+          const key = `nw_module_${id}`;
+          const entry = JSON.parse(localStorage.getItem(key) || '{}');
+          entry.quizAt = new Date().toISOString();
+          entry.total = total;
+          if (entry.bestCorrect === undefined || correct > entry.bestCorrect) {
+            entry.bestCorrect = correct;
+          }
+          localStorage.setItem(key, JSON.stringify(entry));
+          return { ok: true };
+        } catch { return { ok: false }; }
+      },
+      stateOf: (id) => {
+        try {
+          const key = `nw_module_${id}`;
+          const raw = localStorage.getItem(key);
+          if (!raw) return 'not-started';
+          const entry = JSON.parse(raw);
+          if (entry.readAt && entry.quizAt) return 'completed';
+          if (entry.readAt) return 'read';
+          if (entry.openedAt) return 'in-progress';
+          return 'not-started';
+        } catch { return 'not-started'; }
+      },
+      getEntry: (id) => {
+        try {
+          const key = `nw_module_${id}`;
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : undefined;
+        } catch { return undefined; }
+      },
+      resetAll: () => {
+        try {
+          MODULES.forEach(m => localStorage.removeItem(`nw_module_${m.id}`));
+          return { ok: true };
+        } catch { return { ok: false }; }
+      }
+    };
+
+    _modulesScreen = createModulesScreen({
+      root: document.getElementById('modules-root'),
+      modules: MODULES,
+      glossary: {},
+      skills: SKILLS,
+      lessons: LESSONS,
+      storage,
+      onOpenSkill: (skillId) => {
+        // Navigate to teach mode with that skill
+        proceedToTeach();
+      },
+      onOpenLesson: (lessonId) => {
+        // Navigate to lesson select with that lesson highlighted
+        proceedToLessons();
+      }
+    });
+  }
+
+  _modulesScreen.showList();
+
+  // Set Learn tab as active
+  const landingNav = document.getElementById('gnav-landing-nav');
+  if (landingNav) {
+    // Clear active state from all tabs
+    landingNav.querySelectorAll('.gnav-landing-link').forEach(tab => {
+      tab.classList.remove('active');
+      tab.removeAttribute('aria-current');
+    });
+    
+    // Set Learn tab active
+    const learnTab = document.getElementById('gnav-learn');
+    if (learnTab) {
+      learnTab.classList.add('active');
+      learnTab.setAttribute('aria-current', 'page');
+    }
+  }
+
+  updateGlobalNav();
   window.scrollTo(0, 0);
 }
 
@@ -2884,7 +3023,7 @@ if (typeof window !== 'undefined') {
     // Nav
     exitSimulation, switchTab,
     // Landing
-    proceedToLessons, proceedToTeach, goToLanding, openLandingLogin, logoutStudent, logoutInstructor, logout,
+    proceedToLessons, proceedToTeach, goToLanding, openModules, openLandingLogin, logoutStudent, logoutInstructor, logout,
     // Sim controls
     startSimulation, resetSimulation,
     // Login
