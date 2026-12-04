@@ -443,9 +443,7 @@ async function _loadLeaderboard() {
   if (!res.ok) { status.textContent = res.error; return; }
 
   if (res.rows.length === 0) {
-    status.textContent = sort === 'speed'
-      ? 'No correct results with a score of 80 or more yet.'
-      : 'No results yet.';
+    status.textContent = 'No results yet.';
     return;
   }
 

@@ -323,8 +323,8 @@ export async function bulkResetAttempts(npms, lessonId) {
   return { ok: false, status, error: data.error || 'Bulk reset failed' };
 }
 
-export async function fetchLeaderboard({ lesson = 'overall', sort = 'score', minScore = 80, limit = 50, offset = 0 } = {}) {
-  const qs = new URLSearchParams({ lesson, sort, minScore, limit, offset });
+export async function fetchLeaderboard({ lesson = 'overall', sort = 'score' } = {}) {
+  const qs = new URLSearchParams({ lesson, sort });
   const { ok, status, data } = await get('/api/leaderboard?' + qs.toString());
   if (ok) return { ok: true, rows: Array.isArray(data) ? data : [] };
   return { ok: false, status, error: (data && data.error) || 'Could not load leaderboard' };

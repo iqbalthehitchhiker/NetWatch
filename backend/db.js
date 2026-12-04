@@ -239,48 +239,55 @@ export function setDisplayName(npm, input) {
   return clean;
 }
 
-export function getLeaderboard({ lessonId = null, sort = 'score', minScore = 80, limit = 50, offset = 0 }) {
+export const LEADERBOARD_SIZE = 10;
+
+export function getLeaderboard({ lessonId = null, sort = 'score', limit = LEADERBOARD_SIZE } = {}) {
   const speed = sort === 'speed';
   const lessonFilter = lessonId ? 'AND lesson_id = ?' : '';
-  const params = [];
-  if (speed) params.push(minScore);
-  if (lessonId) params.push(lessonId);
-  const bestRows = speed
-    ? `SELECT npm, lesson_id, score, duration_seconds,
-              ROW_NUMBER() OVER (PARTITION BY npm, lesson_id
-                                 ORDER BY duration_seconds ASC, score DESC) AS rn
-       FROM Result_Records
-       WHERE outcome = 'correct' AND duration_seconds IS NOT NULL AND score >= ? ${lessonFilter}`
-    : `SELECT npm, lesson_id, score, duration_seconds,
-              ROW_NUMBER() OVER (PARTITION BY npm, lesson_id
-                                 ORDER BY score DESC, duration_seconds ASC) AS rn
-       FROM Result_Records
-       WHERE outcome = 'correct' AND duration_seconds IS NOT NULL ${lessonFilter}`;
+  const params = lessonId ? [lessonId] : [];
+
+  // Best attempt per student+lesson, always chosen by score, then time.
+  const bestRows = `
+    SELECT npm, lesson_id, score, duration_seconds,
+           ROW_NUMBER() OVER (PARTITION BY npm, lesson_id
+                              ORDER BY score DESC, duration_seconds ASC) AS rn
+    FROM Result_Records
+    WHERE outcome = 'correct' AND duration_seconds IS NOT NULL ${lessonFilter}`;
+
   let sql;
   if (lessonId) {
-    const order = speed
-      ? 'b.duration_seconds ASC, b.score DESC, a.name ASC, b.npm ASC'
-      : 'b.score DESC, b.duration_seconds ASC, a.name ASC, b.npm ASC';
-    sql = `WITH best AS (${bestRows})
-           SELECT a.name AS name, a.display_name AS displayNameRaw, b.score AS score, b.duration_seconds AS durationSeconds
-           FROM best b JOIN Student_Accounts a ON a.npm = b.npm
-           WHERE b.rn = 1
-           ORDER BY ${order}
-           LIMIT ? OFFSET ?`;
+    const order = speed ? 'durationSeconds ASC, score DESC' : 'score DESC, durationSeconds ASC';
+    sql = `WITH best AS (${bestRows}),
+           qualified AS (
+             SELECT b.npm AS npm, a.name AS name, a.display_name AS displayNameRaw,
+                    b.score AS score, b.duration_seconds AS durationSeconds
+             FROM best b JOIN Student_Accounts a ON a.npm = b.npm
+             WHERE b.rn = 1
+             ORDER BY b.score DESC, b.duration_seconds ASC, a.name ASC, b.npm ASC
+             LIMIT ?
+           )
+           SELECT name, displayNameRaw, score, durationSeconds
+           FROM qualified
+           ORDER BY ${order}, name ASC, npm ASC`;
   } else {
-    const order = speed
-      ? 'lessonsDone DESC, durationSeconds ASC, name ASC, b.npm ASC'
-      : 'score DESC, durationSeconds ASC, name ASC, b.npm ASC';
-    sql = `WITH best AS (${bestRows})
-           SELECT a.name AS name, a.display_name AS displayNameRaw, SUM(b.score) AS score, SUM(b.duration_seconds) AS durationSeconds,
-                  COUNT(*) AS lessonsDone, ROUND(AVG(b.score), 1) AS avgScore
-           FROM best b JOIN Student_Accounts a ON a.npm = b.npm
-           WHERE b.rn = 1
-           GROUP BY b.npm
-           ORDER BY ${order}
-           LIMIT ? OFFSET ?`;
+    const order = speed ? 'lessonsDone DESC, durationSeconds ASC' : 'score DESC, durationSeconds ASC';
+    sql = `WITH best AS (${bestRows}),
+           qualified AS (
+             SELECT b.npm AS npm, a.name AS name, a.display_name AS displayNameRaw,
+                    SUM(b.score) AS score, SUM(b.duration_seconds) AS durationSeconds,
+                    COUNT(*) AS lessonsDone, ROUND(AVG(b.score), 1) AS avgScore
+             FROM best b JOIN Student_Accounts a ON a.npm = b.npm
+             WHERE b.rn = 1
+             GROUP BY b.npm
+             ORDER BY score DESC, durationSeconds ASC, a.name ASC, b.npm ASC
+             LIMIT ?
+           )
+           SELECT name, displayNameRaw, score, durationSeconds, lessonsDone, avgScore
+           FROM qualified
+           ORDER BY ${order}, name ASC, npm ASC`;
   }
-  return db.prepare(sql).all(...params, limit, offset).map(({ name, displayNameRaw, ...rest }) => ({
+
+  return db.prepare(sql).all(...params, limit).map(({ name, displayNameRaw, ...rest }) => ({
     ...rest,
     displayName: displayNameRaw || deriveDisplayName(name),
   }));

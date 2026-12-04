@@ -276,6 +276,144 @@ async function test7_bulkStudentHardening() {
   console.log('PASS Test 7 passed');
 }
 
+async function test8_top10Leaderboard() {
+  console.log('\n[Test 8] leaderboard shows top 10 by score, sort=speed reorders same 10');
+  
+  // Create 12 students for lb_top10_lesson
+  const passwordHash = bcrypt.hashSync('password', 10);
+  for (let i = 1; i <= 12; i++) {
+    const npm = String(7000000 + i);
+    const displayName = 'Player' + String(i).padStart(2, '0');
+    db.prepare('INSERT INTO Student_Accounts (npm, name, password_hash, display_name) VALUES (?, ?, ?, ?)')
+      .run(npm, `Student${i}`, passwordHash, displayName);
+  }
+  
+  // Insert results: score = 40 + i, duration = 100 + i + (i is even ? 50 : 0)
+  for (let i = 1; i <= 12; i++) {
+    const npm = String(7000000 + i);
+    const score = 40 + i;
+    const duration = 100 + i + (i % 2 === 0 ? 50 : 0);
+    db.prepare('INSERT INTO Result_Records (npm, lesson_id, outcome, score, hints_used, wrong_answers, attempt_id, duration_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(npm, 'lb_top10_lesson', 'correct', score, 0, 0, null, duration);
+  }
+  
+  // Test sort=score
+  const scoreRes = await request(app).get('/api/leaderboard?lesson=lb_top10_lesson&sort=score');
+  assertEqual(scoreRes.status, 200, 'GET /api/leaderboard should return 200');
+  assertEqual(scoreRes.body.length, 10, 'Leaderboard should have exactly 10 rows');
+  
+  // Check ranks 1..10
+  for (let i = 0; i < 10; i++) {
+    assertEqual(scoreRes.body[i].rank, i + 1, `Row ${i} rank should be ${i + 1}`);
+  }
+  
+  // Check order: Player12 down to Player03 (scores 52 down to 43)
+  const expectedOrder = ['Player12', 'Player11', 'Player10', 'Player09', 'Player08', 'Player07', 'Player06', 'Player05', 'Player04', 'Player03'];
+  for (let i = 0; i < 10; i++) {
+    assertEqual(scoreRes.body[i].displayName, expectedOrder[i], `Position ${i + 1} should be ${expectedOrder[i]}`);
+  }
+  
+  // Player01 and Player02 should be absent
+  const scoreJson = JSON.stringify(scoreRes.body);
+  assert(!scoreJson.includes('Player01'), 'Player01 should not appear (bottom 2)');
+  assert(!scoreJson.includes('Player02'), 'Player02 should not appear (bottom 2)');
+  
+  // Check no npm appears
+  for (let i = 1; i <= 12; i++) {
+    const npm = String(7000000 + i);
+    assert(!scoreJson.includes(npm), `npm ${npm} must not appear`);
+  }
+  
+  // Check keys are exactly ['rank','displayName','score','durationSeconds']
+  const keys = Object.keys(scoreRes.body[0]);
+  assertEqual(JSON.stringify(keys), JSON.stringify(['rank', 'displayName', 'score', 'durationSeconds']), 'Row keys must match exactly');
+  
+  // Test sort=speed (same 10 players, ordered by duration)
+  const speedRes = await request(app).get('/api/leaderboard?lesson=lb_top10_lesson&sort=speed');
+  assertEqual(speedRes.status, 200, 'GET /api/leaderboard with sort=speed should return 200');
+  assertEqual(speedRes.body.length, 10, 'Leaderboard with sort=speed should have exactly 10 rows');
+  
+  // Order by duration: Player03(103), 05(105), 07(107), 09(109), 11(111), then 04(154), 06(156), 08(158), 10(160), 12(162)
+  const speedOrder = ['Player03', 'Player05', 'Player07', 'Player09', 'Player11', 'Player04', 'Player06', 'Player08', 'Player10', 'Player12'];
+  for (let i = 0; i < 10; i++) {
+    assertEqual(speedRes.body[i].displayName, speedOrder[i], `Speed position ${i + 1} should be ${speedOrder[i]}`);
+  }
+  
+  console.log('PASS Test 8 passed');
+}
+
+async function test9_fewResultsLeaderboard() {
+  console.log('\n[Test 9] leaderboard with fewer than 10 results shows all');
+  
+  // Create 3 students for lb_few_lesson
+  const passwordHash = bcrypt.hashSync('password', 10);
+  for (let i = 1; i <= 3; i++) {
+    const npm = String(7100000 + i);
+    const displayName = 'FewPlayer' + String(i).padStart(2, '0');
+    db.prepare('INSERT INTO Student_Accounts (npm, name, password_hash, display_name) VALUES (?, ?, ?, ?)')
+      .run(npm, `FewStudent${i}`, passwordHash, displayName);
+    
+    // Insert one correct result each
+    db.prepare('INSERT INTO Result_Records (npm, lesson_id, outcome, score, hints_used, wrong_answers, attempt_id, duration_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(npm, 'lb_few_lesson', 'correct', 50 + i, 0, 0, null, 100 + i);
+  }
+  
+  const res = await request(app).get('/api/leaderboard?lesson=lb_few_lesson&sort=score');
+  assertEqual(res.status, 200, 'GET /api/leaderboard should return 200');
+  assertEqual(res.body.length, 3, 'Leaderboard should have exactly 3 rows');
+  
+  console.log('PASS Test 9 passed');
+}
+
+async function test10_overallLeaderboard() {
+  console.log('\n[Test 10] overall leaderboard shows top 10 with lessonsDone and avgScore, no npm');
+  
+  const res = await request(app).get('/api/leaderboard?lesson=overall&sort=score');
+  assertEqual(res.status, 200, 'GET /api/leaderboard with lesson=overall should return 200');
+  assertEqual(res.body.length, 10, 'Overall leaderboard should have exactly 10 rows');
+  
+  // Check each row has lessonsDone and avgScore
+  for (let i = 0; i < res.body.length; i++) {
+    const row = res.body[i];
+    assert('lessonsDone' in row, `Row ${i} should have lessonsDone`);
+    assert('avgScore' in row, `Row ${i} should have avgScore`);
+    assert(typeof row.lessonsDone === 'number', `Row ${i} lessonsDone should be a number`);
+    assert(typeof row.avgScore === 'number', `Row ${i} avgScore should be a number`);
+  }
+  
+  // Check no npm appears
+  const resJson = JSON.stringify(res.body);
+  for (let i = 1; i <= 12; i++) {
+    const npm = String(7000000 + i);
+    assert(!resJson.includes(npm), `npm ${npm} must not appear in overall leaderboard`);
+  }
+  
+  console.log('PASS Test 10 passed');
+}
+
+async function test11_incorrectOutcomeNeverAppears() {
+  console.log('\n[Test 11] incorrect outcome results never appear in leaderboard');
+  
+  // Create a new student with an incorrect result
+  const npm = '7200001';
+  const passwordHash = bcrypt.hashSync('password', 10);
+  db.prepare('INSERT INTO Student_Accounts (npm, name, password_hash, display_name) VALUES (?, ?, ?, ?)')
+    .run(npm, 'IncorrectStudent', passwordHash, 'IncorrectPlayer');
+  
+  // Insert incorrect result with high score (should be ignored)
+  db.prepare('INSERT INTO Result_Records (npm, lesson_id, outcome, score, hints_used, wrong_answers, attempt_id, duration_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(npm, 'lb_few_lesson', 'incorrect', 100, 0, 0, null, 50);
+  
+  const res = await request(app).get('/api/leaderboard?lesson=lb_few_lesson&sort=score');
+  assertEqual(res.status, 200, 'GET /api/leaderboard should return 200');
+  
+  // Check that IncorrectPlayer does not appear
+  const resJson = JSON.stringify(res.body);
+  assert(!resJson.includes('IncorrectPlayer'), 'IncorrectPlayer with incorrect outcome should not appear');
+  
+  console.log('PASS Test 11 passed');
+}
+
 // Run all tests
 (async () => {
   try {
@@ -290,6 +428,10 @@ async function test7_bulkStudentHardening() {
     await test5_displayNameEditing();
     await test6_loginReturnsDisplayName();
     await test7_bulkStudentHardening();
+    await test8_top10Leaderboard();
+    await test9_fewResultsLeaderboard();
+    await test10_overallLeaderboard();
+    await test11_incorrectOutcomeNeverAppears();
     await teardown();
 
     console.log(`\n=== SUMMARY ===`);
