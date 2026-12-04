@@ -209,6 +209,15 @@ describe('createModulesScreen', () => {
     const confirm = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Confirm');
     confirm?.click();
     expect(storage.removeItem).toHaveBeenCalled();
+    
+    // Assert no key starting with 'nw_module_' remains
+    const moduleKeys = Array.from(storage._map.keys()).filter(k => k.startsWith('nw_module_'));
+    expect(moduleKeys).toHaveLength(0);
+    
+    // Assert m1 card's badge now contains "Not started" (may have icon prefix)
+    const m1Card = Array.from(root.querySelectorAll('.module-card')).find(c => c.textContent.includes('First Module'));
+    const badge = m1Card?.querySelector('.module-badge');
+    expect(badge?.textContent).toContain('Not started');
   });
 
   it('storage that throws: everything works and list shows notice', () => {
@@ -216,12 +225,48 @@ describe('createModulesScreen', () => {
     const badDeps = { ...deps, storage: throwing };
     const badScreen = createModulesScreen(badDeps);
     
-    badScreen.showList();
-    expect(root.textContent).toContain("Progress");
+    // None of these should throw
+    expect(() => badScreen.showList()).not.toThrow();
     expect(throwing.getItem).toHaveBeenCalled();
     
-    badScreen.showModule('m1');
+    // Storage notice should be present
+    const notice = root.querySelector('.storage-notice');
+    expect(notice).toBeTruthy();
+    
+    expect(() => badScreen.showModule('m1')).not.toThrow();
     expect(badScreen.getView()).toBe('viewer');
+    
+    // Click mark-as-read toggle
+    const toggle = root.querySelector('.toggle-read');
+    expect(() => toggle?.click()).not.toThrow();
+    
+    // Complete whole quiz
+    const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
+    expect(() => quizBtn?.click()).not.toThrow();
+    
+    const opt1 = Array.from(root.querySelectorAll('.quiz-option button'))[0];
+    expect(() => opt1?.click()).not.toThrow();
+    
+    const next = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Next'));
+    expect(() => next?.click()).not.toThrow();
+    
+    const opt2 = Array.from(root.querySelectorAll('.quiz-option button'))[1];
+    expect(() => opt2?.click()).not.toThrow();
+    
+    // Back to list and reset
+    const seeResults = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('See results'));
+    expect(() => seeResults?.click()).not.toThrow();
+    
+    const backToModule = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Back to module');
+    expect(() => backToModule?.click()).not.toThrow();
+    
+    expect(() => badScreen.showList()).not.toThrow();
+    
+    const reset = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Reset'));
+    expect(() => reset?.click()).not.toThrow();
+    
+    const confirm = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Confirm');
+    expect(() => confirm?.click()).not.toThrow();
   });
 
   it('fetch stubbed with spy is never called', () => {
@@ -282,7 +327,9 @@ describe('createModulesScreen', () => {
     toggle?.click();
     screen.showList();
     
-    expect(root.textContent).toContain('Read');
+    const m1Card = Array.from(root.querySelectorAll('.module-card')).find(c => c.textContent.includes('First Module'));
+    const badge = m1Card?.querySelector('.module-badge');
+    expect(badge?.textContent).toContain('Read');
   });
 
   it('corrupt JSON in storage for m1 does not throw and shows "Not started"', () => {
