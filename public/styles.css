@@ -4379,3 +4379,190 @@ div[data-snap] { transition: transform .2s ease, box-shadow .2s ease; }
   .snap-wave-group, .snap-flow, .snap-ring { animation: none; }
   .snap-ring { opacity: 0; }
 }
+
+/* ─── LEARN: MODULES LIST ─── */
+#screen-modules .select-container {
+  display: block;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px clamp(20px, 5vw, 48px) 80px;
+}
+
+#screen-modules h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--text);
+  margin: 0 0 6px;
+}
+
+#screen-modules h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+#screen-modules h1 + p {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+
+#screen-modules .storage-notice {
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  background: var(--amber-dim);
+  border: 1px solid var(--warning);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+#screen-modules .modules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+#screen-modules .module-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px 24px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#screen-modules .module-card:hover {
+  border-color: var(--accent);
+}
+
+#screen-modules .module-card > h2 {
+  grid-row: 1;
+  grid-column: 1;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 6px;
+}
+
+#screen-modules .module-card > p:not(.duration) {
+  grid-row: 2;
+  grid-column: 1;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0;
+}
+
+#screen-modules .module-card > .duration {
+  grid-row: 3;
+  grid-column: 1;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+#screen-modules .module-card > .module-badge {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+#screen-modules .module-card > button {
+  grid-row: 2 / 4;
+  grid-column: 2;
+  align-self: end;
+  justify-self: end;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  background: transparent;
+  border: 1.5px solid var(--accent);
+  border-radius: 6px;
+  padding: 9px 20px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+#screen-modules .module-card > button:hover {
+  background: var(--accent);
+  color: var(--btn-on-accent);
+}
+
+#screen-modules .reset-container {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+#screen-modules .reset-container button {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+#screen-modules .reset-container button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+#screen-modules button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  #screen-modules .module-card {
+    grid-template-columns: 1fr;
+  }
+  
+  #screen-modules .module-card > .module-badge {
+    grid-row: 4;
+    grid-column: 1;
+    justify-self: start;
+  }
+  
+  #screen-modules .module-card > button {
+    grid-row: 5;
+    grid-column: 1;
+    justify-self: stretch;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #screen-modules .module-card,
+  #screen-modules .module-card > button,
+  #screen-modules .reset-container button {
+    transition: none;
+  }
+}
