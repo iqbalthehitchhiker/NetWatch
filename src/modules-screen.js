@@ -132,6 +132,7 @@ export function createModulesScreen(deps) {
 
     const node = renderQuiz(mod, quizState, { 
       showSummary,
+      hasNextModule: !!nextModule,
       glossary,
       handlers: {
         onAnswer: (i) => {

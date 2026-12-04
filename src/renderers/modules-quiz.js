@@ -262,7 +262,7 @@ function renderSummary(module, state, quiz, ctx) {
   
   const btnNextModule = document.createElement('button');
   btnNextModule.setAttribute('type', 'button');
-  btnNextModule.textContent = 'Next module';
+  btnNextModule.textContent = ctx.hasNextModule === false ? 'Back to list' : 'Next module';
   btnNextModule.addEventListener('click', ctx.handlers.onNextModule);
   container.appendChild(btnNextModule);
   

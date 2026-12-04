@@ -178,7 +178,36 @@ describe('createModulesScreen', () => {
     expect(screen.getView()).toBe('quiz');
   });
 
-  it('Next module on last module returns to list', () => {
+  it('Quiz summary on first module shows Next module and clicking opens m2', () => {
+    screen.showModule('m1');
+    const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
+    quizBtn?.click();
+    
+    // Answer first question
+    const opt1 = Array.from(root.querySelectorAll('.quiz-option button'))[1];
+    opt1?.click();
+    const nextQ = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Next question'));
+    nextQ?.click();
+    
+    // Answer second question
+    const opt2 = Array.from(root.querySelectorAll('.quiz-option button'))[1];
+    opt2?.click();
+    const seeResults = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('See results'));
+    seeResults?.click();
+    
+    // Summary should show "Next module" (not "Back to list")
+    expect(root.textContent).toContain('Next module');
+    expect(root.textContent).not.toContain('Back to list');
+    
+    const next = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Next module');
+    next?.click();
+    
+    // Should open m2
+    expect(screen.getView()).toBe('viewer');
+    expect(root.textContent).toContain('Second Module');
+  });
+
+  it('Quiz summary on last module shows Back to list and clicking returns to list', () => {
     screen.showModule('m2');
     const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
     quizBtn?.click();
@@ -187,8 +216,12 @@ describe('createModulesScreen', () => {
     const seeResults = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('See results'));
     seeResults?.click();
     
-    const next = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Next module'));
-    next?.click();
+    // Summary should show "Back to list" (not "Next module")
+    expect(root.textContent).toContain('Back to list');
+    expect(root.textContent).not.toContain('Next module');
+    
+    const backToList = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Back to list');
+    backToList?.click();
     expect(screen.getView()).toBe('list');
   });
 

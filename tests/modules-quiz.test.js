@@ -480,7 +480,47 @@ describe('renderQuiz — summary', () => {
     expect(el.textContent).toContain('Try again');
   });
 
-  it('summary has Next module button', () => {
+  it('summary has Next module button when hasNextModule is true', () => {
+    let state = createQuizState(fixtureModule.quiz);
+    state = answer(state, 0, fixtureModule.quiz);
+    state = next(state, fixtureModule.quiz);
+    state = answer(state, 1, fixtureModule.quiz);
+    state = next(state, fixtureModule.quiz);
+    state = answer(state, 1, fixtureModule.quiz);
+    
+    const ctx = {
+      glossary: {},
+      showSummary: true,
+      hasNextModule: true,
+      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => {}, onBackToModule: () => {} }
+    };
+    
+    const el = renderQuiz(fixtureModule, state, ctx);
+    expect(el.textContent).toContain('Next module');
+    expect(el.textContent).not.toContain('Back to list');
+  });
+
+  it('summary has Back to list button when hasNextModule is false', () => {
+    let state = createQuizState(fixtureModule.quiz);
+    state = answer(state, 0, fixtureModule.quiz);
+    state = next(state, fixtureModule.quiz);
+    state = answer(state, 1, fixtureModule.quiz);
+    state = next(state, fixtureModule.quiz);
+    state = answer(state, 1, fixtureModule.quiz);
+    
+    const ctx = {
+      glossary: {},
+      showSummary: true,
+      hasNextModule: false,
+      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => {}, onBackToModule: () => {} }
+    };
+    
+    const el = renderQuiz(fixtureModule, state, ctx);
+    expect(el.textContent).toContain('Back to list');
+    expect(el.textContent).not.toContain('Next module');
+  });
+
+  it('summary has Next module button when hasNextModule is not provided (default)', () => {
     let state = createQuizState(fixtureModule.quiz);
     state = answer(state, 0, fixtureModule.quiz);
     state = next(state, fixtureModule.quiz);
@@ -496,6 +536,30 @@ describe('renderQuiz — summary', () => {
     
     const el = renderQuiz(fixtureModule, state, ctx);
     expect(el.textContent).toContain('Next module');
+    expect(el.textContent).not.toContain('Back to list');
+  });
+
+  it('calls onNextModule when Back to list clicked on last module', () => {
+    let state = createQuizState(fixtureModule.quiz);
+    state = answer(state, 0, fixtureModule.quiz);
+    state = next(state, fixtureModule.quiz);
+    state = answer(state, 1, fixtureModule.quiz);
+    state = next(state, fixtureModule.quiz);
+    state = answer(state, 1, fixtureModule.quiz);
+    
+    let called = false;
+    const ctx = {
+      glossary: {},
+      showSummary: true,
+      hasNextModule: false,
+      handlers: { onAnswer: () => {}, onNext: () => {}, onFinish: () => {}, onRetry: () => {}, onNextModule: () => { called = true; }, onBackToModule: () => {} }
+    };
+    
+    const el = renderQuiz(fixtureModule, state, ctx);
+    const btn = Array.from(el.querySelectorAll('button')).find(b => b.textContent === 'Back to list');
+    expect(btn).toBeTruthy();
+    btn.click();
+    expect(called).toBe(true);
   });
 
   it('summary has Back to module button', () => {
