@@ -136,11 +136,12 @@ describe('Modules screen navigation (real HTML)', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
-  it('with real (empty) MODULES, openModules() does not throw and #modules-root contains "No modules yet"', () => {
+  it('after openModules() #modules-root contains "How NetWatch Works" and "Not started" badge', () => {
     expect(() => app.openModules()).not.toThrow();
     
     const root = document.getElementById('modules-root');
-    expect(root.textContent).toContain('No modules yet');
+    expect(root.textContent).toContain('How NetWatch Works');
+    expect(root.textContent).toContain('Not started');
   });
 
   it('proceedToTeach() after openModules() hides #screen-modules and clears Learn tab', () => {

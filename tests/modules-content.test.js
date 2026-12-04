@@ -44,6 +44,14 @@ describe('MODULES — validation with validateModule', () => {
     expect(duplicates, `Duplicate module IDs: ${duplicates.join(', ')}`).toHaveLength(0);
   });
 
+  it('MODULES.length is >= 1', () => {
+    expect(MODULES.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('MODULES[0].id === "m0-how-netwatch-works"', () => {
+    expect(MODULES[0].id).toBe('m0-how-netwatch-works');
+  });
+
   it('every GLOSSARY.moduleId reference resolves', () => {
     const moduleIds = MODULES.map(m => m.id);
     const missing = [];

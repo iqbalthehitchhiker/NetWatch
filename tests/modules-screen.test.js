@@ -369,4 +369,12 @@ describe('createModulesScreen', () => {
     
     realStorage.clear();
   });
+
+  it('with empty modules array shows "No modules yet" and does not throw', () => {
+    const emptyDeps = { ...deps, modules: [] };
+    const emptyScreen = createModulesScreen(emptyDeps);
+    
+    expect(() => emptyScreen.showList()).not.toThrow();
+    expect(root.textContent).toContain('No modules yet');
+  });
 });
