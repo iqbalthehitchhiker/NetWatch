@@ -5046,3 +5046,57 @@ div[data-snap] { transition: transform .2s ease, box-shadow .2s ease; }
     transition: none;
   }
 }
+
+/* ─── LEARN: MODULE LINKS ON CARDS ─── */
+
+/* Container for module links */
+:is(.skill-card, .lesson-card) .card-modules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* Label for module links section */
+:is(.skill-card, .lesson-card) .card-modules-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+/* Individual module link button */
+:is(.skill-card, .lesson-card) .module-link {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 4px 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s, color 0.2s;
+}
+
+:is(.skill-card, .lesson-card) .module-link:hover {
+  background: var(--accent);
+  color: var(--btn-on-accent);
+}
+
+:is(.skill-card, .lesson-card) .module-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.skill-card, .lesson-card) .module-link {
+    transition: none;
+  }
+}
