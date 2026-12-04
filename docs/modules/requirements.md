@@ -2,9 +2,9 @@
 
 ## Introduction
 
-This feature adds a series of short reading modules to NetWatch for students who have no teacher and no networking background. Each module teaches one idea about network monitoring in plain text, with annotated screenshots of NetWatch components and of real open-source monitoring tools, and ends with an ungraded quiz. Students can see which modules they have read and completed.
+This feature adds a series of short reading modules to NetWatch for students who have no teacher and no networking background. Each module teaches one idea about network monitoring in plain text, with annotated screenshots of NetWatch components and of real open-source monitoring tools, and ends with an ungraded quiz. Students can see which modules they have started and completed.
 
-Modules are a third entry path from the landing page, alongside Teach Mode and Quiz Mode. They require no login. They do not affect Quiz Mode attempts, scores or the leaderboard.
+Modules are reached from the enabled "Learn" tab in the global navbar tab row, shown wherever the tab row is shown. They require no login. They do not affect Quiz Mode attempts, scores or the leaderboard.
 
 Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare students for it. They do not replace the Explain_Panel or Skill cards. Scope is network monitoring and diagnosis only; general cybersecurity is out of scope.
 
@@ -16,7 +16,7 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 - **Module_List_Screen**: The screen listing all Modules in recommended order with each Module's progress state.
 - **Module_Viewer**: The screen that displays one Module's content.
 - **Module_Quiz**: The ungraded question set at the end of a Module.
-- **Module_Progress**: The per-Module record of read and quiz state, stored in the browser.
+- **Module_Progress**: The per-Module record of opened and quiz state, stored in the browser.
 - **Figure**: An image in a Module, with alt text, caption and (for third-party images) an attribution.
 - **Attribution_Manifest**: The file listing every third-party Figure with tool name, version, source link and the screenshot policy checked.
 - **Glossary_Term**: A defined networking term that a Module introduces and that Explain_Panel text can link to.
@@ -33,13 +33,14 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 
 #### Acceptance Criteria
 
-1. THE Landing Page SHALL present three top-level paths: the two existing paths and a third labelled "Start with the basics" (Modules), each with a description of no more than 30 words. This amends Requirement 1 of the existing document.
-2. WHEN the student activates "Start with the basics", THE NetWatch SHALL show the Module_List_Screen without a login.
+1. THE enabled "Learn" tab in the global navbar tab row SHALL be shown wherever the tab row is shown, and SHALL open the Module_List_Screen without a login. The landing hero CTAs remain unchanged.
+2. THE Module_List_Screen SHALL be reachable from any non-simulation screen.
 3. THE Module_List_Screen SHALL list Modules in the recommended order, showing title, one-sentence summary, estimated minutes and progress state for each.
 4. THE student SHALL be able to open any Module in any order. THE NetWatch SHALL NOT lock Modules behind earlier ones.
 5. WHEN a Module is open, THE Module_Viewer SHALL provide "Previous", "Next" and "Back to list" actions.
-6. WHILE a Quiz Mode simulation is running, THE NetWatch SHALL NOT display links to Modules.
-7. THE Skill Select screen SHALL include a visible link to the Module_List_Screen for students who are new to the topic.
+6. WHILE a simulation is running, THE Learn tab and module links SHALL NOT be reachable.
+7. ~~Removed, superseded by 1.1~~
+8. WHILE a modules screen is visible, THE Learn tab SHALL have aria-current="page", other tabs SHALL NOT, and the Learn tab SHALL be a focusable control, NOT aria-disabled.
 
 ---
 
@@ -97,7 +98,7 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 2. EACH Module_Quiz SHALL contain at least one question above the recall Tier (reading or synthesis).
 3. WHEN the student answers a question, THE Module_Quiz SHALL immediately show whether it was correct and an explanation of why the correct option is correct and why each incorrect option is wrong.
 4. THE Module_Quiz SHALL be ungraded, with unlimited retries and no attempt counter.
-5. WHEN the student finishes the last question, THE Module_Quiz SHALL show a summary of correct answers and offer "Try again" and "Next module".
+5. WHEN the student finishes the last question, THE Module_Quiz SHALL show a summary of correct answers and offer "Try again" and "Next module" (or "Back to list" when it is the last Module) and "Back to module".
 6. THE Module_Quiz result SHALL NOT be sent to the server, and SHALL NOT be used for grading or the leaderboard. THE correct answers MAY exist in client code, because the quiz is a practice tool only.
 7. THE Module_Quiz SHALL NOT use the Attempt_Counter or Result_Record.
 
@@ -105,12 +106,12 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 
 ### Requirement 6: Progress Tracking
 
-**User Story:** As a student, I want to see which modules I have read and finished, so that I know where to continue.
+**User Story:** As a student, I want to see which modules I have started and finished, so that I know where to continue.
 
 #### Acceptance Criteria
 
-1. EACH Module SHALL have one of four states: "Not started", "In progress" (opened), "Read" (marked as read) and "Completed" (read and Module_Quiz finished at least once).
-2. THE Module_Viewer SHALL provide a "Mark as read" action, and THE Module_Quiz completion SHALL update the state without further action.
+1. EACH Module SHALL have one of three states: "Not started", "In progress" (opened), and "Completed" (quiz finished at least once, any score).
+2. THE Module_Viewer SHALL show a completion status line, and THE Module_Quiz completion SHALL update the state when the last question is answered.
 3. THE Module_List_Screen SHALL show each Module's state and an overall count such as "3 of 9 completed".
 4. THE Module_Progress SHALL be stored in the browser on the student's device only, and SHALL contain no personal information.
 5. WHEN browser storage is unavailable or fails, THE NetWatch SHALL still display and run all Modules and quizzes, and SHALL tell the student that progress will not be saved.
@@ -172,7 +173,7 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 
 #### Acceptance Criteria
 
-1. THE first release SHALL contain Module 0 (How NetWatch works), Module 1 (What network monitoring is) and Module 2 (Network vocabulary). Later Modules SHALL be added one at a time.
+1. THE first release SHALL contain Module 0 (How NetWatch works). Module 1 (What network monitoring is) and Module 2 (Network vocabulary) SHALL be added after it, one at a time, like any later Module.
 2. BEFORE each Module is released, at least one reader with no networking background SHALL complete it, and any term they did not understand SHALL be defined or linked.
 
 ---

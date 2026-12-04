@@ -5,6 +5,7 @@
  */
 
 import { LESSONS, SKILLS, DEVICE_TYPES, TOPOLOGIES } from './lessons.js';
+import { MODULES, GLOSSARY } from './modules-content.js';
 import { EXPLAIN_CONTENT } from './explain-content.js';
 import { createInitialState, tick, findNode, pushLog } from './engine.js';
 import {
@@ -28,6 +29,9 @@ import {
   minimizeSelfCheck, reopenSelfCheck,
   getSelfCheckProgress,
 } from './self-check.js';
+import { createModulesScreen } from './modules-screen.js';
+import { modulesPreparing } from './modules.js';
+import { renderModuleLinks } from './renderers/modules-links.js';
 
 // ─── Module-level state ───────────────────────────────────────────────────────
 
@@ -47,6 +51,22 @@ export const completedSkills = new Set();
 // ─── Theme toggle ─────────────────────────────────────────────────────────────
 
 const THEME_KEY = 'nw_theme';
+
+/**
+ * Hide the modules screen and clear Learn tab active state.
+ */
+function hideModulesScreen() {
+  const modulesScreen = document.getElementById('screen-modules');
+  if (modulesScreen) modulesScreen.classList.add('hidden');
+  
+  const learnTab = document.getElementById('gnav-learn');
+  if (learnTab) {
+    learnTab.classList.remove('active');
+    if (typeof learnTab.removeAttribute === 'function') {
+      learnTab.removeAttribute('aria-current');
+    }
+  }
+}
 
 /**
  * Apply a theme class to <html> and persist the choice.
@@ -513,6 +533,7 @@ export async function saveDisplayName() {
  * intentionally shows the skill grid instead.
  */
 function showLessonSelectScreen() {
+  hideModulesScreen();
   document.getElementById('lesson-grid').style.display = '';
   document.getElementById('skill-grid').style.display  = 'none';
   document.getElementById('screen-select').classList.remove('hidden');
@@ -527,6 +548,7 @@ function showLessonSelectScreen() {
  * Called by exitSimulation() when the session mode is 'teach'.
  */
 function showSkillSelectScreen() {
+  hideModulesScreen();
   document.getElementById('skill-grid').style.display  = '';
   document.getElementById('lesson-grid').style.display = 'none';
   document.getElementById('screen-select').classList.remove('hidden');
@@ -551,6 +573,7 @@ export function proceedToLessons() {
 export function proceedToTeach() {
   sessionStorage.setItem('nw_intro_seen', '1');
   document.getElementById('screen-landing').classList.add('hidden');
+  hideModulesScreen();
   // Show skill grid, hide lesson grid — teach path
   document.getElementById('lesson-grid').style.display = 'none';
   document.getElementById('skill-grid').style.display  = '';
@@ -592,6 +615,7 @@ export function goToLanding() {
   document.getElementById('screen-manage-students').classList.add('hidden');
   const lbScreen = document.getElementById('screen-leaderboard');
   if (lbScreen) lbScreen.classList.add('hidden');
+  hideModulesScreen();
 
   // Clear the "seen" flag so the landing screen renders fully again
   sessionStorage.removeItem('nw_intro_seen');
@@ -599,6 +623,119 @@ export function goToLanding() {
   updateGlobalNav();   // Update nav state now that landing is visible
 
   // Scroll back to top in case the user had scrolled down
+  window.scrollTo(0, 0);
+}
+
+// ─── Modules (Learn) screen ───────────────────────────────────────────────────
+
+let _modulesScreen = null;
+
+/**
+ * safeLocalStorage() — returns localStorage or null if unavailable.
+ */
+function safeLocalStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Open the Learn modules screen.
+ * Does nothing if a simulation is active.
+ */
+export function openModules() {
+  // Block if simulation is running
+  if (document.getElementById('app').classList.contains('active')) {
+    return;
+  }
+
+  _enterModules();
+  _modulesScreen.setReturnHandler(null);
+  _modulesScreen.showList();
+}
+
+/**
+ * openModule — Open a specific module directly (from a card).
+ * Returns to the specified screen (skills/lessons/landing) when Back is clicked.
+ * Does nothing if a simulation is active.
+ */
+export function openModule(moduleId, returnTo) {
+  // Block if simulation is running
+  if (document.getElementById('app').classList.contains('active')) {
+    return;
+  }
+
+  _enterModules();
+  
+  // Set return handler based on returnTo parameter
+  _modulesScreen.setReturnHandler(() => {
+    if (returnTo === 'skills') {
+      showSkillSelectScreen();
+    } else if (returnTo === 'lessons') {
+      showLessonSelectScreen();
+    } else {
+      goToLanding();
+    }
+  });
+  
+  _modulesScreen.showModule(moduleId);
+}
+
+/**
+ * _enterModules — Private helper to show modules screen and initialize controller.
+ * Sets Learn tab active and updates global nav.
+ */
+function _enterModules() {
+  // Hide all other screens
+  document.getElementById('screen-landing').classList.add('hidden');
+  document.getElementById('screen-select').classList.add('hidden');
+  document.getElementById('screen-manage-students').classList.add('hidden');
+  const lbScreen = document.getElementById('screen-leaderboard');
+  if (lbScreen) lbScreen.classList.add('hidden');
+
+  // Show modules screen
+  document.getElementById('screen-modules').classList.remove('hidden');
+
+  // Create controller lazily
+  if (!_modulesScreen) {
+    _modulesScreen = createModulesScreen({
+      root: document.getElementById('modules-root'),
+      modules: MODULES,
+      glossary: GLOSSARY,
+      skills: SKILLS,
+      lessons: LESSONS,
+      storage: safeLocalStorage(),
+      onOpenSkill: (skillId) => {
+        // Navigate to teach mode with that skill
+        proceedToTeach();
+      },
+      onOpenLesson: (lessonId) => {
+        // Navigate to lesson select with that lesson highlighted
+        proceedToLessons();
+      }
+    });
+  }
+
+  // Set Learn tab as active
+  const landingNav = document.getElementById('gnav-landing-nav');
+  if (landingNav) {
+    // Clear active state from all tabs
+    landingNav.querySelectorAll('.gnav-landing-link').forEach(tab => {
+      tab.classList.remove('active');
+      tab.removeAttribute('aria-current');
+    });
+    
+    // Set Learn tab active
+    const learnTab = document.getElementById('gnav-learn');
+    if (learnTab) {
+      learnTab.classList.add('active');
+      learnTab.setAttribute('aria-current', 'page');
+    }
+  }
+
+  updateGlobalNav();
   window.scrollTo(0, 0);
 }
 
@@ -780,9 +917,20 @@ async function renderLessonSelect() {
   `;
   }).join('');
 
+  // Insert module links for lessons
+  _addModuleLinks(grid, {
+    cardSel: '.lesson-card',
+    footSel: '.lesson-card-foot',
+    idKey: 'lessonId',
+    kind: 'lessons',
+    returnTo: 'lessons',
+    label: 'Recommended modules'
+  });
+
   // Delegated click — arriving here means Quiz mode (user took "Take a scenario" path).
   // Go straight to login; no mode-select modal.
   grid.addEventListener('click', e => {
+    if (e.target.closest('.module-link')) return;
     const card = e.target.closest('.lesson-card[data-lesson-id]');
     if (!card) return;
     pendingLessonId = card.dataset.lessonId;
@@ -821,6 +969,26 @@ function getSkillIcon(targetPanel) {
   return icons[targetPanel] || icons.topology;
 }
 
+/**
+ * _addModuleLinks — Helper to insert module links into cards.
+ * @param {HTMLElement} grid — The grid container
+ * @param {Object} opts — { cardSel, footSel, idKey, kind, returnTo, label }
+ */
+function _addModuleLinks(grid, { cardSel, footSel, idKey, kind, returnTo, label }) {
+  const cards = grid.querySelectorAll(cardSel);
+  cards.forEach(card => {
+    const id = card.dataset[idKey];
+    const mods = modulesPreparing(MODULES, kind, id);
+    const node = renderModuleLinks(mods, { returnTo, label });
+    if (node) {
+      const footer = card.querySelector(footSel);
+      if (footer) {
+        card.insertBefore(node, footer);
+      }
+    }
+  });
+}
+
 function renderSkillSelect() {
   const grid = document.getElementById('skill-grid');
   grid.innerHTML = SKILLS.map(s => {
@@ -854,8 +1022,19 @@ function renderSkillSelect() {
     `;
   }).join('');
 
+  // Insert module links for skills
+  _addModuleLinks(grid, {
+    cardSel: '.skill-card',
+    footSel: '.skill-card-footer',
+    idKey: 'skillId',
+    kind: 'skills',
+    returnTo: 'skills',
+    label: 'Prepare with'
+  });
+
   // Delegated click — launch simulation in Teach mode, then start self-check
   grid.addEventListener('click', e => {
+    if (e.target.closest('.module-link')) return;
     const card = e.target.closest('.skill-card[data-skill-id]');
     if (!card) return;
     const skillId = card.dataset.skillId;
@@ -2039,6 +2218,7 @@ function _navigateToManageStudents() {
   document.getElementById('screen-landing').classList.add('hidden');
   document.getElementById('screen-select').classList.add('hidden');
   document.getElementById('app').classList.remove('active');
+  hideModulesScreen();
   
   // Show manage students screen
   document.getElementById('screen-manage-students').classList.remove('hidden');
@@ -2884,7 +3064,7 @@ if (typeof window !== 'undefined') {
     // Nav
     exitSimulation, switchTab,
     // Landing
-    proceedToLessons, proceedToTeach, goToLanding, openLandingLogin, logoutStudent, logoutInstructor, logout,
+    proceedToLessons, proceedToTeach, goToLanding, openModules, openLandingLogin, logoutStudent, logoutInstructor, logout,
     // Sim controls
     startSimulation, resetSimulation,
     // Login
@@ -3003,6 +3183,12 @@ if (typeof document !== 'undefined') {
   renderLessonSelect();
   renderSkillSelect();
 
+  // Module link click handlers for skill-grid and lesson-grid
+  ['skill-grid', 'lesson-grid'].forEach(id => document.getElementById(id).addEventListener('click', e => {
+    const b = e.target.closest('.module-link');
+    if (b) openModule(b.dataset.moduleId, b.dataset.return);
+  }));
+
   // Escape closes explain panel — only when the panel is actually visible (Req 3.6)
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
@@ -3051,6 +3237,8 @@ if (typeof window !== 'undefined') {
   window.goToLanding = goToLanding;
   window.proceedToLessons = proceedToLessons;
   window.proceedToTeach = proceedToTeach;
+  window.openModules = openModules;
+  window.openModule = openModule;
   
   // Auth & Login
   window.openLandingLogin = openLandingLogin;

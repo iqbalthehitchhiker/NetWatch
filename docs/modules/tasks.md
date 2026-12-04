@@ -2,7 +2,8 @@
 
 ## Implementation Status
 
-- **Tasks 0-9**: ⬜ Not started
+- **Task 0**: ✓ Done
+- **Tasks 1-9**: ⬜ Not started
 - Phase 1 (release 1): Tasks 0-8 (infrastructure plus Modules 0-2)
 - Phase 2 (later): Task 9 (Modules 3-8, Explain Panel links)
 
@@ -44,8 +45,8 @@ Dependency order: licence and docs → content contract and tests → pure logic
 
 - [ ] 2. Pure logic: `src/modules.js`
   - [ ] 2.1 Progress functions [M]
-    - `loadProgress`, `markOpened`, `setRead`, `recordQuiz`, `stateOf`, `resetAll`; storage injected; every call in try/catch returning `{ ok: false }` on failure
-    - Keys `nw_module_<moduleId>`; state derived, not stored
+    - `loadProgress`, `markOpened`, `recordQuiz`, `stateOf`, `resetAll`; storage injected; every call in try/catch returning `{ ok: false }` on failure
+    - Keys `nw_module_<moduleId>`; state derived, not stored; completion recorded when last quiz question is answered
     - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.7_
   - [ ] 2.2 Quiz state functions [S]
     - `createQuizState`, `answer`, `isDone`, `score`; in memory only
@@ -63,7 +64,7 @@ Dependency order: licence and docs → content contract and tests → pure logic
     - Cards with title, summary, minutes and a text-plus-icon state badge; "N of M completed"; two-step inline "Reset progress"; "progress won't be saved" notice when storage fails
     - _Requirements: 1.3, 6.3, 6.5, 6.6, 9.4_
   - [ ] 3.3 Viewer [M]
-    - Learning goal and minutes at the top; sections; takeaways; "Mark as read" toggle; links to prepared Skills and lessons; Previous/Next/Back; "Take the quiz"
+    - Learning goal and minutes at the top; sections; takeaways; completion status line; links to prepared Skills and lessons; Previous/Next/Back; "Take the quiz" (or "Retake the quiz" once completed)
     - Heading hierarchy; marks the module as opened on view
     - _Requirements: 1.5, 2.4, 2.5, 2.6, 6.2, 9.2_
   - [ ] 3.4 Quiz view [L]
@@ -78,27 +79,35 @@ Dependency order: licence and docs → content contract and tests → pure logic
     - Add `#screen-modules` (hidden by default) with list, viewer and quiz sub-views
     - Add styles to `public/styles.css` using the existing tokens; check light and dark themes and phone width
     - _Requirements: 9.3, 9.5_
-  - [ ] 4.2 `app.js` glue (keep under about 80 lines) [M]
-    - `openModules(returnTo)`, `openModule(id)`, `closeModules()`, `_modulesReturnTo`; export through the `Object.assign(window, …)` block
+  - [x] 4.2 `app.js` glue (keep under about 80 lines) [M]
+    - `openModules()`, `openModule(id, returnTo)`; export through the `Object.assign(window, …)` block; `setReturnHandler` on screen controller
     - Add `#screen-modules` to the hide list in `goToLanding()`
     - Mirror `proceedToTeach`: set `nw_intro_seen`, hide landing
+    - Enable the Learn tab and set its active state (aria-current="page") when on modules screen; clear active state when navigating away
     - Check `updateGlobalNav()` and `handleLogoClick()` still behave on the new screen
-    - _Requirements: 1.2, 1.4, 1.5, 10.1, 10.2_
+    - _Requirements: 1.2, 1.4, 1.5, 1.8, 10.1, 10.2_
   - [ ] 4.3 Screen tests (JSDOM, following `mode-behavior.test.js`) [M]
     - Property 7: no `fetch` calls; Property 8: `#screen-modules` hidden after `goToLanding()`
     - _Requirements: 10.2, 10.3_
+  - [ ] 4.4 Write tests for the Learn tab [M]
+    - Learn tab is enabled (not aria-disabled) when modules screen is not active
+    - Learn tab has aria-current="page" when modules screen is visible
+    - Learn tab active state is cleared by `goToLanding()`
+    - Learn tab is not rendered during a running simulation
+    - Follow patterns in `tests/global-nav.test.js`
+    - _Requirements: 1.6, 1.8_
 
 - [ ] 5. Entry points
-  - [ ] 5.1 Landing page [S]
-    - Secondary link under the two hero CTAs ("New to network monitoring? Start with the basics") with a one-line description
-    - _Requirements: 1.1_
-  - [ ] 5.2 Skill Select screen link [S]
-    - _Requirements: 1.7_
-  - [ ] 5.3 Skill and course cards [M]
+  - [ ] 5.1 Enable the Learn tab [S]
+    - Change the Learn tab from a disabled `<span>` with aria-disabled="true" and title="Coming soon" to a focusable control with `onclick="openModules()"`
+    - _Requirements: 1.1, 1.8_
+  - [ ] 5.2 ~~Removed~~
+  - [x] 5.3 Skill and lesson cards [M]
     - "Prepare with" links derived by scanning `prepares`; edit `renderSkillSelect()`
     - _Requirements: 7.2, 7.3_
-  - [ ] 5.4 Quiz-mode guard test [S]
+  - [x] 5.4 Quiz-mode guard test [S]
     - No module link is rendered while a Quiz simulation is active
+    - Covered by "#app contains no .module-link" and "openModule does nothing while #app has class active" tests in tests/modules-nav.test.js
     - _Requirements: 1.6_
 
 - [ ] 6. Checkpoint — infrastructure works
@@ -111,7 +120,7 @@ Dependency order: licence and docs → content contract and tests → pure logic
 
   For each module: write text, capture figures, write quiz, run the tests, then do the beginner trial (Task 8.2).
 
-  - [ ] 7.1 Module 0 — How NetWatch works [L]
+  - [x] 7.1 Module 0 — How NetWatch works [L]
     - Cover: stat bar, tabs, Teach vs Quiz, Hint, Self-Check, simulation time, attempts, explain panel
     - Crop component screenshots from NetWatch (see the Teach Mode screenshots you sent); save under `public/modules/m0-how-netwatch-works/`
     - Quiz: 3-5 questions, at least one reading or synthesis
@@ -125,11 +134,11 @@ Dependency order: licence and docs → content contract and tests → pure logic
     - _Requirements: 2.3, 5.1-5.3_
 
 - [ ] 8. Verification and release
-  - [ ] 8.1 Accessibility pass [M]
-    - Keyboard-only walkthrough of list, viewer and quiz; visible focus; heading order; spot-check with a screen reader; phone width with no horizontal scroll; light and dark themes
+  - [x] 8.1 Accessibility pass [M]
+    - Keyboard-only walkthrough of list, viewer and quiz; visible focus; heading order; spot-check with a screen reader; phone width with no horizontal scroll; light and dark themes (done manually by author)
     - _Requirements: 9.1-9.5_
   - [ ] 8.2 Beginner trial [M]
-    - One reader with no networking background completes each of Modules 0-2; record every term or step they got stuck on; fix the text or add a glossary entry
+    - One reader with no networking background completes each of Modules 0-2; record every term or step they got stuck on; fix the text or add a glossary entry (pending: Module 0 has not yet been trialled with a reader who has no networking background and adequate English)
     - _Requirements: 11.2_
   - [ ] 8.3 Final test run [S]
     - `npm test`; confirm Quiz Mode login, attempts, scoring and leaderboard behave as before
