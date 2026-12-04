@@ -82,31 +82,13 @@ describe('renderList — state badges', () => {
     expect(el.textContent).toContain('In progress');
   });
 
-  it('shows "Read" badge for read module', () => {
+  it('shows "Completed" badge for quiz done', () => {
     const modules = [{ id: 'm0', title: 'Test', summary: 'Test', estimatedMinutes: 5 }];
     const progress = { 
       ok: true, 
       entries: { 
         m0: { 
           openedAt: '2024-01-01T00:00:00.000Z',
-          readAt: '2024-01-02T00:00:00.000Z'
-        } 
-      } 
-    };
-    const handlers = { onOpen: () => {}, onReset: () => {} };
-    
-    const el = renderList(modules, progress, handlers);
-    expect(el.textContent).toContain('Read');
-  });
-
-  it('shows "Completed" badge for read + quiz done', () => {
-    const modules = [{ id: 'm0', title: 'Test', summary: 'Test', estimatedMinutes: 5 }];
-    const progress = { 
-      ok: true, 
-      entries: { 
-        m0: { 
-          openedAt: '2024-01-01T00:00:00.000Z',
-          readAt: '2024-01-02T00:00:00.000Z',
           quizAt: '2024-01-03T00:00:00.000Z',
           bestCorrect: 3,
           total: 5

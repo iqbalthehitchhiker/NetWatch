@@ -59,32 +59,6 @@ export function markOpened(storage, moduleId) {
 }
 
 /**
- * Set or unset the read flag for a module.
- * @param {Storage} storage
- * @param {string} moduleId
- * @param {boolean} isRead
- * @returns {{ ok: boolean }}
- */
-export function setRead(storage, moduleId, isRead) {
-  if (!storage) return { ok: false };
-  
-  try {
-    const entry = readEntry(storage, moduleId) || {};
-    
-    if (isRead) {
-      entry.readAt = new Date().toISOString();
-    } else {
-      delete entry.readAt;
-    }
-    
-    writeEntry(storage, moduleId, entry);
-    return { ok: true };
-  } catch {
-    return { ok: false };
-  }
-}
-
-/**
  * Record quiz completion for a module.
  * @param {Storage} storage
  * @param {string} moduleId
@@ -117,7 +91,7 @@ export function recordQuiz(storage, moduleId, correct, total) {
 /**
  * Derive state from a progress entry.
  * @param {Object} entry - progress entry or undefined
- * @returns {'not-started' | 'in-progress' | 'read' | 'completed'}
+ * @returns {'not-started' | 'in-progress' | 'completed'}
  */
 export function stateOf(entry) {
   if (!entry) {
@@ -125,20 +99,15 @@ export function stateOf(entry) {
   }
   
   const hasOpened = entry.openedAt && typeof entry.openedAt === 'string' && entry.openedAt.length > 0;
-  const hasRead = entry.readAt && typeof entry.readAt === 'string' && entry.readAt.length > 0;
   const hasQuiz = entry.quizAt && typeof entry.quizAt === 'string' && entry.quizAt.length > 0;
   
-  if (!hasOpened && !hasRead && !hasQuiz) {
+  if (!hasOpened && !hasQuiz) {
     return 'not-started';
   }
   
   // Module is completed as soon as quiz is finished
   if (hasQuiz) {
     return 'completed';
-  }
-  
-  if (hasRead) {
-    return 'read';
   }
   
   return 'in-progress';
@@ -272,15 +241,11 @@ function readEntry(storage, moduleId) {
       return null;
     }
     
-    // Sanitize: keep only valid fields
+    // Sanitize: keep only valid fields (readAt is legacy and ignored)
     const sanitized = {};
     
     if (typeof parsed.openedAt === 'string' && parsed.openedAt.length > 0) {
       sanitized.openedAt = parsed.openedAt;
-    }
-    
-    if (typeof parsed.readAt === 'string' && parsed.readAt.length > 0) {
-      sanitized.readAt = parsed.readAt;
     }
     
     if (typeof parsed.quizAt === 'string' && parsed.quizAt.length > 0) {

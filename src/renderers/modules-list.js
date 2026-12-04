@@ -153,6 +153,11 @@ function renderCard(module, entry, handlers) {
  * @param {string} state - 'not-started' | 'in-progress' | 'read' | 'completed'
  * @returns {HTMLElement}
  */
+/**
+ * Render a progress badge.
+ * @param {'not-started' | 'in-progress' | 'completed'} state
+ * @returns {HTMLElement}
+ */
 function renderBadge(state) {
   const badge = document.createElement('div');
   badge.classList.add('module-badge');
@@ -171,10 +176,6 @@ function renderBadge(state) {
     case 'in-progress':
       text = 'In progress';
       glyphChar = '◐';
-      break;
-    case 'read':
-      text = 'Read';
-      glyphChar = '◔';
       break;
     case 'completed':
       text = 'Completed';

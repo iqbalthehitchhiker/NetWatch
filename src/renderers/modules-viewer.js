@@ -146,18 +146,19 @@ function renderCompletionStatus(entry) {
   
   const glyph = document.createElement('span');
   glyph.setAttribute('aria-hidden', 'true');
-  glyph.textContent = '→';
   
   const statusText = document.createElement('span');
   
   const state = stateOf(entry);
   if (state === 'completed') {
+    glyph.textContent = '☑';
     if (entry?.bestCorrect !== undefined && entry?.total !== undefined) {
       statusText.textContent = `Completed · Best score ${entry.bestCorrect} of ${entry.total}`;
     } else {
       statusText.textContent = 'Completed';
     }
   } else {
+    glyph.textContent = '☐';
     statusText.textContent = 'Finish the quiz to complete this module.';
   }
   

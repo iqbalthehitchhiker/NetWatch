@@ -158,6 +158,33 @@ describe('createModulesScreen', () => {
     expect(root.textContent).toContain('1 of 2 completed');
   });
 
+  it('module becomes Completed immediately when last question is answered, before clicking See results', () => {
+    screen.showModule('m1');
+    const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
+    quizBtn?.click();
+    
+    // Answer Q1
+    const opt1 = Array.from(root.querySelectorAll('.quiz-option button'))[0];
+    opt1?.click();
+    const next = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Next'));
+    next?.click();
+    
+    // Answer Q2 (last question)
+    const opt2 = Array.from(root.querySelectorAll('.quiz-option button'))[1];
+    opt2?.click();
+    
+    // WITHOUT clicking "See results", go back to list
+    screen.showList();
+    
+    // Module should be "Completed"
+    const badge = root.querySelector('.module-badge');
+    expect(badge.textContent).toContain('Completed');
+    
+    // Storage should have quizAt
+    const stored = JSON.parse(storage._map.get('nw_module_m1'));
+    expect(stored.quizAt).toBeDefined();
+  });
+
   it('quiz summary only after "See results"', () => {
     screen.showModule('m1');
     const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));

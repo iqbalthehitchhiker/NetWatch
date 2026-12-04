@@ -77,7 +77,6 @@ describe('Progress — key format (Property 3)', () => {
     const moduleId = 'test-module';
     
     markOpened(storage, moduleId);
-    setRead(storage, moduleId, true);
     recordQuiz(storage, moduleId, 3, 5);
     
     const key = `nw_module_${moduleId}`;
@@ -99,7 +98,7 @@ describe('Progress — key format (Property 3)', () => {
 describe('Progress — state derivation (Property 4)', () => {
   beforeEach(async () => {
     const mod = await import('../src/modules.js');
-    ({ loadProgress, markOpened, setRead, recordQuiz, stateOf, resetAll } = mod);
+    ({ loadProgress, markOpened, recordQuiz, stateOf, resetAll } = mod);
   });
 
   it('derives not_started when no entry exists', () => {
@@ -108,24 +107,29 @@ describe('Progress — state derivation (Property 4)', () => {
   });
 
   it('derives not_started when entry has no valid timestamps', () => {
-    const entry = { openedAt: '', readAt: null, quizAt: undefined };
+    const entry = { openedAt: '', quizAt: undefined };
     expect(stateOf(entry)).toBe('not-started');
   });
 
-  it('derives in_progress when openedAt exists but no readAt or quizAt', () => {
+  it('derives not_started when entry has only legacy readAt', () => {
+    const entry = { readAt: '2024-01-01T01:00:00Z' };
+    expect(stateOf(entry)).toBe('not-started');
+  });
+
+  it('derives in_progress when openedAt exists but no quizAt', () => {
     const entry = { openedAt: '2024-01-01T00:00:00Z' };
     expect(stateOf(entry)).toBe('in-progress');
   });
 
-  it('derives read when readAt exists but no quizAt', () => {
+  it('derives in_progress when openedAt and legacy readAt exist but no quizAt', () => {
     const entry = { 
       openedAt: '2024-01-01T00:00:00Z',
       readAt: '2024-01-01T01:00:00Z'
     };
-    expect(stateOf(entry)).toBe('read');
+    expect(stateOf(entry)).toBe('in-progress');
   });
 
-  it('derives completed when quizAt exists regardless of readAt', () => {
+  it('derives completed when quizAt exists', () => {
     const entry = {
       openedAt: '2024-01-01T00:00:00Z',
       quizAt: '2024-01-01T02:00:00Z',
@@ -135,13 +139,51 @@ describe('Progress — state derivation (Property 4)', () => {
     expect(stateOf(entry)).toBe('completed');
   });
 
-  it('derives completed when quizAt exists even without openedAt or readAt', () => {
+  it('derives completed when quizAt exists even without openedAt', () => {
     const entry = {
       quizAt: '2024-01-01T02:00:00Z',
       bestCorrect: 3,
       total: 4
     };
     expect(stateOf(entry)).toBe('completed');
+  });
+
+  it('stateOf never returns "read"', () => {
+    // Test all possible entry shapes - none should return 'read'
+    const entries = [
+      undefined,
+      {},
+      { openedAt: '2024-01-01' },
+      { readAt: '2024-01-01' },
+      { openedAt: '2024-01-01', readAt: '2024-01-01' },
+      { quizAt: '2024-01-01' },
+      { openedAt: '2024-01-01', quizAt: '2024-01-01' },
+    ];
+    
+    entries.forEach(entry => {
+      expect(stateOf(entry)).not.toBe('read');
+    });
+  });
+
+  it('loadProgress does not return readAt field (legacy data ignored)', () => {
+    const storage = inMemoryStorage();
+    const moduleId = 'test-legacy';
+    
+    // Manually inject legacy entry with readAt
+    storage.setItem('nw_module_test-legacy', JSON.stringify({
+      openedAt: '2024-01-01',
+      readAt: '2024-01-01',
+      quizAt: '2024-01-01',
+      bestCorrect: 3,
+      total: 4
+    }));
+    
+    const result = loadProgress(storage, [moduleId]);
+    if (result.entries[moduleId]) {
+      expect(result.entries[moduleId].readAt).toBeUndefined();
+      expect(result.entries[moduleId].openedAt).toBeDefined();
+      expect(result.entries[moduleId].quizAt).toBeDefined();
+    }
   });
 
   it('state never regresses from normal operations', () => {
@@ -163,7 +205,7 @@ describe('Progress — state derivation (Property 4)', () => {
     expect(stateOf(result.entries[moduleId])).toBe('completed');
   });
 
-  it('completing quiz without prior read still gives completed', () => {
+  it('completing quiz gives completed state', () => {
     const storage = inMemoryStorage();
     const moduleId = 'test-quiz-first';
     
@@ -180,7 +222,7 @@ describe('Progress — state derivation (Property 4)', () => {
 describe('Progress — storage failure handling (Property 5)', () => {
   beforeEach(async () => {
     const mod = await import('../src/modules.js');
-    ({ loadProgress, markOpened, setRead, recordQuiz, stateOf, resetAll } = mod);
+    ({ loadProgress, markOpened, recordQuiz, stateOf, resetAll } = mod);
   });
 
   it('loadProgress returns {ok:false, entries:{}} when storage throws', () => {
@@ -190,11 +232,6 @@ describe('Progress — storage failure handling (Property 5)', () => {
 
   it('markOpened returns {ok: false} when storage throws', () => {
     const result = markOpened(throwingStorage, 'test-module');
-    expect(result).toEqual({ ok: false });
-  });
-
-  it('setRead returns {ok: false} when storage throws', () => {
-    const result = setRead(throwingStorage, 'test-module', true);
     expect(result).toEqual({ ok: false });
   });
 
@@ -220,7 +257,6 @@ describe('Progress — storage failure handling (Property 5)', () => {
     expect(() => {
       loadProgress(throwingStorage, ['m1']);
       markOpened(throwingStorage, 'm1');
-      setRead(throwingStorage, 'm1', true);
       recordQuiz(throwingStorage, 'm1', 3, 5);
       resetAll(throwingStorage, ['m1']);
     }).not.toThrow();
@@ -232,7 +268,7 @@ describe('Progress — storage failure handling (Property 5)', () => {
 describe('Progress — corrupt storage (Property 6)', () => {
   beforeEach(async () => {
     const mod = await import('../src/modules.js');
-    ({ loadProgress, markOpened, setRead, recordQuiz, stateOf, resetAll } = mod);
+    ({ loadProgress, markOpened, recordQuiz, stateOf, resetAll } = mod);
   });
 
   it('treats non-JSON value as not_started', () => {

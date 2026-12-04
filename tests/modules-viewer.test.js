@@ -894,8 +894,8 @@ describe('renderViewer — crash safety', () => {
 
 // ─── Mark as Read Visual State ────────────────────────────────────────────────
 
-describe('renderViewer — mark as read visual state', () => {
-  it('shows ☐ and "Not read yet" when unread', () => {
+describe('renderViewer — completion status', () => {
+  it('glyph is ☐ when not completed', () => {
     const module = {
       id: 'm0',
       title: 'Module',
@@ -921,9 +921,10 @@ describe('renderViewer — mark as read visual state', () => {
     
     const glyph = container.querySelector('span[aria-hidden="true"]');
     expect(glyph).toBeTruthy();
+    expect(glyph.textContent).toBe('☐');
   });
 
-  it('shows completion message when module has quizAt with score', () => {
+  it('glyph is ☑ when completed', () => {
     const module = {
       id: 'm0',
       title: 'Module',
@@ -947,6 +948,10 @@ describe('renderViewer — mark as read visual state', () => {
     expect(container).toBeTruthy();
     expect(container.textContent).toContain('Completed');
     expect(container.textContent).toContain('Best score 3 of 4');
+    
+    const glyph = container.querySelector('span[aria-hidden="true"]');
+    expect(glyph).toBeTruthy();
+    expect(glyph.textContent).toBe('☑');
   });
 
   it('shows completion message without score when quizAt exists but no bestCorrect/total', () => {
