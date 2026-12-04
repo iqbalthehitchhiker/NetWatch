@@ -79,8 +79,8 @@ Dependency order: licence and docs → content contract and tests → pure logic
     - Add `#screen-modules` (hidden by default) with list, viewer and quiz sub-views
     - Add styles to `public/styles.css` using the existing tokens; check light and dark themes and phone width
     - _Requirements: 9.3, 9.5_
-  - [ ] 4.2 `app.js` glue (keep under about 80 lines) [M]
-    - `openModules(returnTo)`, `openModule(id)`, `closeModules()`, `_modulesReturnTo`; export through the `Object.assign(window, …)` block
+  - [x] 4.2 `app.js` glue (keep under about 80 lines) [M]
+    - `openModules(returnTo)`, `openModule(id, returnTo)`; export through the `Object.assign(window, …)` block; `setReturnHandler` on screen controller
     - Add `#screen-modules` to the hide list in `goToLanding()`
     - Mirror `proceedToTeach`: set `nw_intro_seen`, hide landing
     - Enable the Learn tab and set its active state (aria-current="page") when on modules screen; clear active state when navigating away
@@ -102,7 +102,7 @@ Dependency order: licence and docs → content contract and tests → pure logic
     - Change the Learn tab from a disabled `<span>` with aria-disabled="true" and title="Coming soon" to a focusable control with `onclick="openModules()"`
     - _Requirements: 1.1, 1.8_
   - [ ] 5.2 ~~Removed~~
-  - [ ] 5.3 Skill and course cards [M]
+  - [x] 5.3 Skill and lesson cards [M]
     - "Prepare with" links derived by scanning `prepares`; edit `renderSkillSelect()`
     - _Requirements: 7.2, 7.3_
   - [ ] 5.4 Quiz-mode guard test [S]

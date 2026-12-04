@@ -30,7 +30,7 @@ src/modules.js                   pure logic: progress, quiz state, state derivat
 src/modules-screen.js            screen controller: owns view state, injects dependencies
 src/renderers/modules.js         DOM: content blocks (h, p, list, callout, figure)
 src/renderers/modules-list.js    DOM: module list, cards, badges
-src/renderers/modules-viewer.js  DOM: viewer, navigation, mark-as-read
+src/renderers/modules-viewer.js  DOM: viewer, navigation, completion status
 src/renderers/modules-quiz.js    DOM: quiz questions, feedback, summary
 src/app.js                       glue only: openModules(), window export,
                                  add #screen-modules to goToLanding()'s hide list
@@ -52,7 +52,7 @@ Skill Select ──Learn tab─────────────────�
 [list] / [viewer] ──Back──► the screen it was opened from
 ```
 
-One screen, `#screen-modules`, with three sub-views (list, viewer, quiz), toggled the way `#screen-select` toggles `#lesson-grid` and `#skill-grid`. A module-level variable `_modulesReturnTo` ('landing' or 'skills') records where Back goes.
+One screen, `#screen-modules`, with three sub-views (list, viewer, quiz), toggled the way `#screen-select` toggles `#lesson-grid` and `#skill-grid`. Modules can be opened directly with `openModule(moduleId, returnTo)` ('skills' or 'lessons'), which sets a return handler on the screen controller (`setReturnHandler`); while it is set the viewer's first button reads "Back" and returns to that screen; the Learn tab clears it.
 
 ### Navbar integration
 
@@ -71,7 +71,7 @@ An `<article>` with the learning goal and minutes at the top, then the content b
 Content blocks render by `type`: `h`, `p`, `list`, `callout`, `figure`. Text may contain `{{term:id}}`, which renders as a link to the module that defines the term. A `<script>` or HTML in content renders as literal text.
 
 ### Module quiz
-One question at a time. Selecting an option locks the question and shows a note under every option (why it is right or wrong). Focus moves to the feedback region (`aria-live="polite"`). After the last question the summary offers "Try again" and "Next module". Quiz state is in memory only. Optional `evidence` (a figure or text snippet) can precede the prompt for reading-tier questions. Click-on-image questions are not supported in v1.
+One question at a time. Selecting an option locks the question and shows a note under every option (why it is right or wrong). Focus moves to the feedback region (`aria-live="polite"`). After the last question the summary offers "Try again" and "Next module" (or "Back to list" on the last module) and "Back to module". Quiz state is in memory only. Optional `evidence` (a figure or text snippet) can precede the prompt for reading-tier questions. Click-on-image questions are not supported in v1.
 
 ### Progress (`src/modules.js`, storage injected)
 ```
@@ -154,7 +154,7 @@ Every quiz has 3 to 5 questions, at least one above recall, a `correctIndex` ins
 The key is `nw_module_` plus a module id and nothing else (mirrors Teach Property 7).
 
 ### Property 4: State derivation is consistent
-`completed` iff read and quiz done. Opening a module never downgrades its state. Unmarking "read" on a completed module gives `in-progress`.
+`completed` iff the quiz has been finished (quizAt present). Opening a module never downgrades its state. A stored legacy `readAt` is ignored.
 
 ### Property 5: Storage failure never throws or blocks content
 With a storage object that throws on every call, all logic functions return normally.
@@ -182,7 +182,3 @@ Every Figure file exists and has alt text, and every credited tool name appears 
 - **fast-check** (already a devDependency) for P3, P4, P6, P9.
 - **JSDOM tests** for the screen (P7, P8, P9), following the setup in `mode-behavior.test.js`.
 - **Manual:** keyboard-only walkthrough, phone width, light and dark themes, and one beginner trial per module (Req 11.2).
-
-## Integration points to verify during implementation
-
-`updateGlobalNav()` (probably unchanged), `handleLogoClick()`, the `nw_intro_seen` flag set by `proceedToTeach` and `proceedToLessons`, and `renderSkillSelect()` where the prep links go. I haven't read these in detail.

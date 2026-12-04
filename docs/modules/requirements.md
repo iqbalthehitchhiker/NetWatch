@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This feature adds a series of short reading modules to NetWatch for students who have no teacher and no networking background. Each module teaches one idea about network monitoring in plain text, with annotated screenshots of NetWatch components and of real open-source monitoring tools, and ends with an ungraded quiz. Students can see which modules they have read and completed.
+This feature adds a series of short reading modules to NetWatch for students who have no teacher and no networking background. Each module teaches one idea about network monitoring in plain text, with annotated screenshots of NetWatch components and of real open-source monitoring tools, and ends with an ungraded quiz. Students can see which modules they have started and completed.
 
 Modules are reached from the enabled "Learn" tab in the global navbar tab row, shown wherever the tab row is shown. They require no login. They do not affect Quiz Mode attempts, scores or the leaderboard.
 
@@ -16,7 +16,7 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 - **Module_List_Screen**: The screen listing all Modules in recommended order with each Module's progress state.
 - **Module_Viewer**: The screen that displays one Module's content.
 - **Module_Quiz**: The ungraded question set at the end of a Module.
-- **Module_Progress**: The per-Module record of read and quiz state, stored in the browser.
+- **Module_Progress**: The per-Module record of opened and quiz state, stored in the browser.
 - **Figure**: An image in a Module, with alt text, caption and (for third-party images) an attribution.
 - **Attribution_Manifest**: The file listing every third-party Figure with tool name, version, source link and the screenshot policy checked.
 - **Glossary_Term**: A defined networking term that a Module introduces and that Explain_Panel text can link to.
@@ -98,7 +98,7 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 2. EACH Module_Quiz SHALL contain at least one question above the recall Tier (reading or synthesis).
 3. WHEN the student answers a question, THE Module_Quiz SHALL immediately show whether it was correct and an explanation of why the correct option is correct and why each incorrect option is wrong.
 4. THE Module_Quiz SHALL be ungraded, with unlimited retries and no attempt counter.
-5. WHEN the student finishes the last question, THE Module_Quiz SHALL show a summary of correct answers and offer "Try again" and "Next module".
+5. WHEN the student finishes the last question, THE Module_Quiz SHALL show a summary of correct answers and offer "Try again" and "Next module" (or "Back to list" when it is the last Module) and "Back to module".
 6. THE Module_Quiz result SHALL NOT be sent to the server, and SHALL NOT be used for grading or the leaderboard. THE correct answers MAY exist in client code, because the quiz is a practice tool only.
 7. THE Module_Quiz SHALL NOT use the Attempt_Counter or Result_Record.
 
@@ -106,7 +106,7 @@ Modules teach the vocabulary and reasoning needed to use Teach Mode, and prepare
 
 ### Requirement 6: Progress Tracking
 
-**User Story:** As a student, I want to see which modules I have read and finished, so that I know where to continue.
+**User Story:** As a student, I want to see which modules I have started and finished, so that I know where to continue.
 
 #### Acceptance Criteria
 
