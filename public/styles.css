@@ -693,6 +693,23 @@ body {
   flex-shrink: 0;
 }
 
+button.gnav-landing-link {
+  appearance: none;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin: 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  padding: inherit;
+}
+
 .gnav-landing-link:hover {
   color: var(--text);
 }
