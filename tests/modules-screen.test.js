@@ -238,35 +238,49 @@ describe('createModulesScreen', () => {
     
     // Click mark-as-read toggle
     const toggle = root.querySelector('.toggle-read');
-    expect(() => toggle?.click()).not.toThrow();
+    expect(toggle).toBeTruthy();
+    expect(() => toggle.click()).not.toThrow();
     
     // Complete whole quiz
     const quizBtn = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('quiz'));
-    expect(() => quizBtn?.click()).not.toThrow();
+    expect(quizBtn).toBeTruthy();
+    expect(() => quizBtn.click()).not.toThrow();
     
     const opt1 = Array.from(root.querySelectorAll('.quiz-option button'))[0];
-    expect(() => opt1?.click()).not.toThrow();
+    expect(opt1).toBeTruthy();
+    expect(() => opt1.click()).not.toThrow();
     
     const next = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Next'));
-    expect(() => next?.click()).not.toThrow();
+    expect(next).toBeTruthy();
+    expect(() => next.click()).not.toThrow();
     
     const opt2 = Array.from(root.querySelectorAll('.quiz-option button'))[1];
-    expect(() => opt2?.click()).not.toThrow();
+    expect(opt2).toBeTruthy();
+    expect(() => opt2.click()).not.toThrow();
     
-    // Back to list and reset
+    // See results and verify summary is shown
     const seeResults = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('See results'));
-    expect(() => seeResults?.click()).not.toThrow();
+    expect(seeResults).toBeTruthy();
+    expect(() => seeResults.click()).not.toThrow();
     
+    // Assert quiz summary is shown
+    expect(root.textContent).toContain('got');
+    expect(root.textContent).toContain('of 2');
+    
+    // Back to module
     const backToModule = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Back to module');
-    expect(() => backToModule?.click()).not.toThrow();
+    expect(backToModule).toBeTruthy();
+    expect(() => backToModule.click()).not.toThrow();
     
     expect(() => badScreen.showList()).not.toThrow();
     
     const reset = Array.from(root.querySelectorAll('button')).find(b => b.textContent.includes('Reset'));
-    expect(() => reset?.click()).not.toThrow();
+    expect(reset).toBeTruthy();
+    expect(() => reset.click()).not.toThrow();
     
     const confirm = Array.from(root.querySelectorAll('button')).find(b => b.textContent === 'Confirm');
-    expect(() => confirm?.click()).not.toThrow();
+    expect(confirm).toBeTruthy();
+    expect(() => confirm.click()).not.toThrow();
   });
 
   it('fetch stubbed with spy is never called', () => {
