@@ -764,7 +764,7 @@ The computed duration is stored in `Result_Records.duration_seconds` alongside t
 
 **Best attempt per student per lesson:** For each (student, lesson) pair, the leaderboard identifies the single attempt with the highest score. If multiple attempts share the highest score (ties), the attempt with the shortest duration wins. This is the student's "best attempt" for that lesson.
 
-**Speed run rankings:** When sorting by "Fastest Time," only attempts meeting a minimum score threshold (default 80) are considered. Students who never reached the threshold are excluded from speed rankings.
+**Speed run rankings:** "Fastest Time" takes the same top 10 chosen by best score and re-orders them by duration (shortest first). It never adds students outside that top 10, and there is no minimum score.
 
 **Overall view:** The overall leaderboard sums each student's best score across all lessons. Only lessons with at least one recorded result count toward the sum. The overall ranking also displays the number of lessons completed and the average score per lesson.
 

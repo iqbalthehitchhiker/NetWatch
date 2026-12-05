@@ -827,8 +827,8 @@ All visual indicators supplement text labels and meet WCAG AA contrast ratios fo
   - _Requirements: 25.4_
 
 - [x] 21.10 Implement `GET /api/leaderboard` endpoint (`backend/routes/leaderboard.js`)
-  - Query params: `lesson` (lessonId or 'overall'), `sort` ('score' or 'speed'), `minScore` (default 80)
-  - Per-lesson: return top 50 students by best score (ties broken by duration) or fastest time (among scores ≥ minScore)
+  - Query params: `lesson` (lessonId or 'overall'), `sort` ('score' or 'speed'); requires a student token
+  - Top 10 by best score (ties broken by duration); `speed` re-orders the same 10 by duration
   - Overall: sum of best scores per lesson, number of lessons completed, average score
   - Response: `{ rank, displayName, score, durationSeconds }[]` — NEVER include `npm`
   - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7_
@@ -836,7 +836,7 @@ All visual indicators supplement text labels and meet WCAG AA contrast ratios fo
 - [ ] 21.11 Add Leaderboard tab to simulation view (`index.html`, `src/app.js`)
   - New tab after "Logs" tab, before "Sandbox"
   - Icon: 🏆
-  - Tab content: filter controls (lesson dropdown, sort toggle, minScore slider) + leaderboard table
+  - Tab content: filter controls (lesson dropdown, sort toggle) + leaderboard table
   - _Requirements: 24.1, 24.5_
 
 - [ ] 21.12 Implement leaderboard rendering (`src/renderers/leaderboard.js`)

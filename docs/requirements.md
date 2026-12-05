@@ -462,19 +462,19 @@ The following behaviors exist in the current implementation but may warrant revi
 
 ---
 
-### Requirement 24: Leaderboard and Public Rankings
+### Requirement 24: Leaderboard
 
 **User Story:** As a student, I want to see how my performance compares to my peers on a public leaderboard, so that I can track my progress and be motivated to improve.
 
 #### Acceptance Criteria
 
-1. THE leaderboard SHALL be accessible from the simulation view as a tab or dedicated view, displayed alongside other evidence tabs (Topology, Metrics, Alerts, Packets, Logs).
+1. THE leaderboard SHALL be opened from the "Assessments" tab in the global navbar and SHALL be available to logged-in students only (API returns 401 without a token, 403 for non-students).
 2. THE leaderboard SHALL be filterable by lesson (per-lesson rankings) or overall (aggregate rankings across all lessons).
 3. FOR each student on the leaderboard, THE NetWatch SHALL display their best score for the selected lesson along with the duration (in MM:SS format) from that same highest-scoring attempt.
 4. THE leaderboard SHALL NEVER expose student NPM or any personally identifiable information beyond display name.
-5. THE leaderboard SHALL support two sort modes: "Best Score" (highest score, ties broken by shortest duration) and "Fastest Time" (shortest duration among scores meeting a minimum threshold, default 80).
+5. THE leaderboard SHALL support two sort modes: "Best Score" (highest score, ties broken by shortest duration) and "Fastest Time", which re-orders the same top-10 entries by shortest duration. There is no minimum score threshold.
 6. THE overall leaderboard view SHALL display the sum of each student's best scores across all lessons, the number of lessons completed, and the average score.
-7. THE leaderboard endpoint SHALL return at most the top 50 entries by default, expandable to 100 via a pagination parameter.
+7. THE leaderboard endpoint SHALL return the top 10 entries by best score, or all entries if fewer than 10. There is no pagination.
 
 ---
 

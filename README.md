@@ -38,7 +38,7 @@ Quiz rules:
 - Each student gets **3 attempts per scenario**.
 - Score = `100 − (10 × hints used) − (20 × wrong submissions)`, clamped to 0–100. An incorrect diagnosis scores 0.
 - The score is computed on the server and results are stored server-side.
-- A leaderboard ranks students by best score or fastest time. Only scores of 80 or above qualify, and only display names are shown, never student IDs.
+- A leaderboard (Assessments tab, students only) shows the top 10 by best score, or all students if fewer than 10 have results. "Fastest time" re-orders those same 10 by time. Only display names are shown, never student IDs.
 
 Instructors can add students in bulk, view all results, and reset attempt limits (with a backup of the old counters kept for audit).
 
@@ -160,7 +160,7 @@ All endpoints are under `/api`. "Student" and "Instructor" mean a valid Bearer t
 | POST | `/results` | Student | Submit a diagnosis: `{ lessonId, outcome, hints_used, wrong_answers, attemptId }`. Returns `{ id, recordedAt, score, bestScore }` |
 | GET | `/results?studentId&lessonId` | Student | Own results for one lesson |
 | GET | `/results/all` | Instructor | All results |
-| GET | `/leaderboard` | Public | Query: `lesson` (id or `overall`), `sort` (`score` or `speed`), `minScore` (default 80), `limit`, `offset` |
+| GET | `/leaderboard` | Student | Query: `lesson` (id or `overall`), `sort` (`score` or `speed`). Returns the top 10 by best score; `speed` re-orders the same 10 |
 | GET | `/admin/students` | Instructor | List students |
 | POST | `/admin/students/bulk` | Instructor | Add students in bulk |
 | DELETE | `/admin/students` | Instructor | Remove students |
