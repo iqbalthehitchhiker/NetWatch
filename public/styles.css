@@ -5080,11 +5080,23 @@ div[data-snap] { transition: transform .2s ease, box-shadow .2s ease; }
 
 
 .lp-mode-learn { 
-  border-left: 4px solid var(--accent);
+  border-left: 4px solid var(--lp-brand);
 }
 .lp-mode-learn:hover {
-  border-color: var(--accent);
+  border-color: var(--lp-brand);
   box-shadow: 0 12px 32px rgba(59, 130, 246, 0.25);
+}
+
+.lp-mode-learn .lp-mode-badge,
+.lp-mode-learn .lp-mode-cta {
+  background: var(--lp-brand-tint);
+  color: var(--lp-brand);
+  border-color: var(--lp-brand);
+}
+
+.lp-mode-learn .lp-mode-cta:hover {
+  background: var(--lp-brand);
+  color: var(--lp-bg);
 }
 
 .lp-evidence-note { margin-top: 24px; font-size: 14px; color: var(--muted); max-width: 70ch; }
