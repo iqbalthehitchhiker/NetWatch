@@ -5077,3 +5077,16 @@ div[data-snap] { transition: transform .2s ease, box-shadow .2s ease; }
 }
 
 .lb-note { font-size: 13px; color: var(--muted); margin: 8px 0 12px; }
+
+
+.lp-mode-learn { 
+  border-left: 4px solid var(--accent);
+}
+.lp-mode-learn:hover {
+  border-color: var(--accent);
+  box-shadow: 0 12px 32px rgba(59, 130, 246, 0.25);
+}
+
+.lp-evidence-note { margin-top: 24px; font-size: 14px; color: var(--muted); max-width: 70ch; }
+
+.lp-inline-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
