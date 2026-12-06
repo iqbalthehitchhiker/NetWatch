@@ -1,133 +1,206 @@
 /**
  * tests/my-results.test.js
  * Tests for openMyResults() function in src/app.js
- * Tests the core logic: grouping by lesson_id and formatting recorded_at
+ * Calls the real function with mocked dependencies.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
-import { JSDOM } from 'jsdom';
-import { LESSONS } from '../src/lessons.js';
+/**
+ * @vitest-environment jsdom
+ */
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-describe('openMyResults - field name fix verification', () => {
-  let document;
+// Mock api module before importing app.js
+vi.mock('../src/api.js', () => ({
+  fetchStudentResults: vi.fn(),
+  login: vi.fn(),
+  startAttempt: vi.fn(),
+  recordResult: vi.fn(),
+  getResults: vi.fn(),
+  loginInstructor: vi.fn(),
+  adminReset: vi.fn(),
+  getAttemptCount: vi.fn(),
+  bulkCreateStudents: vi.fn(),
+  getAllStudents: vi.fn(),
+  deleteStudents: vi.fn(),
+  bulkResetAttempts: vi.fn(),
+  updateDisplayName: vi.fn(),
+  fetchLeaderboard: vi.fn(),
+}));
 
-  beforeEach(() => {
-    // Create a fresh DOM for each test
-    const dom = new JSDOM(`<!DOCTYPE html>
-      <html>
-        <body>
-          <div id="modal-my-results" class="hidden"></div>
-          <div id="my-results-content"></div>
-        </body>
-      </html>
-    `);
-    document = dom.window.document;
-    global.document = document;
+// Mock auth module
+vi.mock('../src/auth.js', () => ({
+  getStudentNPM: vi.fn(() => '1234567890'),
+  getSessionToken: vi.fn(() => 'mock-token'),
+  getCurrentMode: vi.fn(() => null),
+  getStudentName: vi.fn(() => 'Test Student'),
+  getCurrentRole: vi.fn(() => 'student'),
+  getStudentDisplayName: vi.fn(() => 'Test S.'),
+  setStudentSession: vi.fn(),
+  clearStudentSession: vi.fn(),
+  setInstructorToken: vi.fn(),
+  getInstructorToken: vi.fn(() => null),
+  clearInstructorToken: vi.fn(),
+}));
+
+describe('openMyResults() — real function with snake_case database rows', () => {
+  let openMyResults, mockApi, mockAuth;
+
+  beforeEach(async () => {
+    // Set up minimal DOM
+    document.body.innerHTML = `
+      <div id="modal-my-results" class="hidden"></div>
+      <div id="my-results-content"></div>
+    `;
+
+    // Import mocked modules
+    mockApi = await import('../src/api.js');
+    mockAuth = await import('../src/auth.js');
+
+    // Reset mocks
+    vi.clearAllMocks();
+    mockAuth.getStudentNPM.mockReturnValue('1234567890');
+
+    // Import the real function
+    const appModule = await import('../src/app.js');
+    openMyResults = appModule.openMyResults;
   });
 
-  it('groups results by lesson_id (not lessonId) from raw database rows', () => {
-    // Simulate the grouping logic from openMyResults
-    const results = [
-      { lesson_id: 'ddos_edge', outcome: 'correct', recorded_at: '2026-12-01T10:00:00Z' },
-      { lesson_id: 'ddos_edge', outcome: 'incorrect', recorded_at: '2026-12-02T11:00:00Z' },
-      { lesson_id: 'db_slowdown', outcome: 'correct', recorded_at: '2026-12-03T12:00:00Z' }
-    ];
-
-    // This is the fixed logic from openMyResults
-    const byLesson = {};
-    results.forEach(r => {
-      if (!byLesson[r.lesson_id]) byLesson[r.lesson_id] = [];
-      byLesson[r.lesson_id].push(r);
-    });
-
-    // Verify grouping works with snake_case
-    expect(byLesson['ddos_edge']).toBeDefined();
-    expect(byLesson['ddos_edge'].length).toBe(2);
-    expect(byLesson['db_slowdown']).toBeDefined();
-    expect(byLesson['db_slowdown'].length).toBe(1);
-    expect(byLesson['undefined']).toBeUndefined(); // Should NOT have undefined key
-  });
-
-  it('formats dates from recorded_at (not recordedAt) field', () => {
-    // Simulate the date formatting logic from openMyResults
-    const result = {
-      lesson_id: 'ddos_edge',
-      outcome: 'correct',
-      recorded_at: '2026-12-07T15:30:00Z'
-    };
-
-    // This is the fixed logic from openMyResults
-    const date = new Date(result.recorded_at);
-    const formattedDate = date.toLocaleString();
-
-    // Verify date is valid (not Invalid Date)
-    expect(date.getTime()).not.toBeNaN();
-    expect(formattedDate).not.toBe('Invalid Date');
-    expect(formattedDate).toContain('2026');
-  });
-
-  it('renders lesson title and valid date in HTML', () => {
-    // Simulate the full rendering logic
-    const results = [
+  it('a. renders lesson title from LESSONS, not "undefined"', async () => {
+    mockApi.fetchStudentResults.mockResolvedValue([
       {
         lesson_id: 'ddos_edge',
-        recorded_at: '2026-12-07T10:00:00Z',
+        recorded_at: '2026-12-07T10:15:00.123Z',
         outcome: 'correct',
-        score: 90
+        score: 90,
+        hints_used: 1,
+        wrong_answers: 0,
+        duration_seconds: 120,
+        attempt_id: 'attempt-1'
       }
-    ];
+    ]);
 
-    const byLesson = {};
-    results.forEach(r => {
-      if (!byLesson[r.lesson_id]) byLesson[r.lesson_id] = [];
-      byLesson[r.lesson_id].push(r);
-    });
+    await openMyResults();
 
-    const html = Object.entries(byLesson).map(([lessonId, attempts]) => {
-      const lesson = LESSONS.find(l => l.id === lessonId);
-      const lessonTitle = lesson ? lesson.title : lessonId;
-      
-      const attemptsHtml = attempts.map((r, i) => {
-        const outcome = r.outcome === 'correct' ? '<span style="color:var(--healthy)">✓ Correct</span>' : '<span style="color:var(--critical)">✗ Incorrect</span>';
-        const date = new Date(r.recorded_at).toLocaleString();
-        return `<div>Attempt ${i+1}: ${outcome} · ${date}</div>`;
-      }).join('');
-      
-      return `<div><div>${lessonTitle}</div>${attemptsHtml}</div>`;
-    }).join('');
-
-    // Verify the HTML contains expected content
-    expect(html).toContain('DDoS at the Edge'); // Lesson title found
-    expect(html).not.toContain('undefined'); // No undefined lesson
-    expect(html).not.toContain('Invalid Date'); // Date formatted correctly
-    expect(html).toContain('Attempt 1:');
-    expect(html).toContain('✓ Correct');
+    const content = document.getElementById('my-results-content').innerHTML;
+    expect(content).toContain('DDoS at the Edge');
+    expect(content).not.toContain('undefined');
   });
 
-  it('OLD BROKEN CODE would produce "undefined" and "Invalid Date"', () => {
-    // This test documents what the OLD buggy code would do
-    const results = [
+  it('b. does not contain "Invalid Date"', async () => {
+    mockApi.fetchStudentResults.mockResolvedValue([
       {
-        lesson_id: 'ddos_edge', // Backend returns snake_case
-        recorded_at: '2026-12-07T10:00:00Z',
-        outcome: 'correct'
+        lesson_id: 'ddos_edge',
+        recorded_at: '2026-12-07T10:15:00.123Z',
+        outcome: 'correct',
+        score: 85,
+        hints_used: 0,
+        wrong_answers: 1,
+        duration_seconds: 100,
+        attempt_id: 'attempt-2'
       }
-    ];
+    ]);
 
-    // OLD BUGGY CODE (using camelCase accessors):
-    const byLessonBroken = {};
-    results.forEach(r => {
-      // Bug: accessing r.lessonId when field is r.lesson_id
-      if (!byLessonBroken[r.lessonId]) byLessonBroken[r.lessonId] = [];
-      byLessonBroken[r.lessonId].push(r);
-    });
+    await openMyResults();
 
-    // OLD code creates 'undefined' key
-    expect(byLessonBroken['undefined']).toBeDefined();
-    expect(byLessonBroken['ddos_edge']).toBeUndefined();
+    const content = document.getElementById('my-results-content').innerHTML;
+    expect(content).not.toContain('Invalid Date');
+  });
 
-    // OLD code tries to format r.recordedAt when field is r.recorded_at
-    const dateBroken = new Date(results[0].recordedAt); // undefined
-    expect(dateBroken.toString()).toBe('Invalid Date');
+  it('c. contains the formatted date string', async () => {
+    mockApi.fetchStudentResults.mockResolvedValue([
+      {
+        lesson_id: 'db_slowdown',
+        recorded_at: '2026-12-07T10:15:00.123Z',
+        outcome: 'incorrect',
+        score: 0,
+        hints_used: 2,
+        wrong_answers: 3,
+        duration_seconds: 90,
+        attempt_id: 'attempt-3'
+      }
+    ]);
+
+    await openMyResults();
+
+    const content = document.getElementById('my-results-content').innerHTML;
+    const expectedDate = new Date('2026-12-07T10:15:00.123Z').toLocaleString();
+    expect(content).toContain(expectedDate);
+  });
+
+  it('d. two rows for same lesson render as "Attempt 1" and "Attempt 2" in one card', async () => {
+    mockApi.fetchStudentResults.mockResolvedValue([
+      {
+        lesson_id: 'db_slowdown',
+        recorded_at: '2026-12-07T09:00:00.123Z',
+        outcome: 'incorrect',
+        score: 0,
+        hints_used: 1,
+        wrong_answers: 2,
+        duration_seconds: 80,
+        attempt_id: 'attempt-4'
+      },
+      {
+        lesson_id: 'db_slowdown',
+        recorded_at: '2026-12-07T10:15:00.123Z',
+        outcome: 'correct',
+        score: 95,
+        hints_used: 0,
+        wrong_answers: 0,
+        duration_seconds: 85,
+        attempt_id: 'attempt-5'
+      }
+    ]);
+
+    await openMyResults();
+
+    const content = document.getElementById('my-results-content').innerHTML;
+    
+    // Should have one card with both attempts
+    expect(content).toContain('Attempt 1:');
+    expect(content).toContain('Attempt 2:');
+    expect(content).toContain('Runaway Database Query');
+    
+    // Count how many times the lesson title appears (should be once per card)
+    const titleMatches = content.match(/Runaway Database Query/g);
+    expect(titleMatches).toBeTruthy();
+    expect(titleMatches.length).toBe(1); // Only one card for this lesson
+  });
+
+  it('e. unknown lesson_id renders the raw id', async () => {
+    mockApi.fetchStudentResults.mockResolvedValue([
+      {
+        lesson_id: 'unknown_lesson_xyz',
+        recorded_at: '2026-12-07T10:15:00.123Z',
+        outcome: 'correct',
+        score: 75,
+        hints_used: 1,
+        wrong_answers: 1,
+        duration_seconds: 110,
+        attempt_id: 'attempt-6'
+      }
+    ]);
+
+    await openMyResults();
+
+    const content = document.getElementById('my-results-content').innerHTML;
+    expect(content).toContain('unknown_lesson_xyz');
+  });
+
+  it('f. empty array renders "No results yet" message', async () => {
+    mockApi.fetchStudentResults.mockResolvedValue([]);
+
+    await openMyResults();
+
+    const content = document.getElementById('my-results-content').innerHTML;
+    expect(content).toContain('No results yet');
+  });
+
+  it('g. rejected fetch renders "Failed to load results"', async () => {
+    mockApi.fetchStudentResults.mockRejectedValue(new Error('Network error'));
+
+    await openMyResults();
+
+    const content = document.getElementById('my-results-content').innerHTML;
+    expect(content).toContain('Failed to load results');
   });
 });
