@@ -1924,26 +1924,28 @@ export async function submitDiagnosis() {
   const name = getStudentName();
 
   if (mode === 'quiz' && npm) {
-    // Compute score for this attempt
-    const score = computeScore(simState.hintsUsed, simState.wrongAnswers);
+    if (opt.correct) {
+      // Compute score for this attempt
+      const score = computeScore(simState.hintsUsed, simState.wrongAnswers);
 
-    // Show student identity in result
-    const identityDiv = document.createElement('div');
-    identityDiv.style.cssText = 'margin-top:10px;font-size:11px;font-family:var(--font-mono);';
-    identityDiv.style.color   = opt.correct ? 'var(--green)' : 'var(--amber)';
-    identityDiv.textContent   = `Student: ${name || '—'} · NPM: ${npm}`;
-    resultEl.appendChild(identityDiv);
+      // Show student identity in result
+      const identityDiv = document.createElement('div');
+      identityDiv.style.cssText = 'margin-top:10px;font-size:11px;font-family:var(--font-mono);';
+      identityDiv.style.color   = 'var(--green)';
+      identityDiv.textContent   = `Student: ${name || '—'} · NPM: ${npm}`;
+      resultEl.appendChild(identityDiv);
 
-    // Show score for this attempt (always, correct or not)
-    const scoreDiv = document.createElement('div');
-    scoreDiv.id = 'diag-score-display';
-    scoreDiv.style.cssText = 'margin-top:8px;font-size:12px;font-family:var(--font-mono);font-weight:700;';
-    scoreDiv.style.color   = opt.correct ? 'var(--green)' : 'var(--amber)';
-    scoreDiv.textContent   = `Score this attempt: ${score} / 100`;
-    resultEl.appendChild(scoreDiv);
+      // Show score for this attempt
+      const scoreDiv = document.createElement('div');
+      scoreDiv.id = 'diag-score-display';
+      scoreDiv.style.cssText = 'margin-top:8px;font-size:12px;font-family:var(--font-mono);font-weight:700;';
+      scoreDiv.style.color   = 'var(--green)';
+      scoreDiv.textContent   = `Score this attempt: ${score} / 100`;
+      resultEl.appendChild(scoreDiv);
 
-    await recordQuizResult(simState.lesson.id, outcome, score,
-      simState.hintsUsed, simState.wrongAnswers, resultEl);
+      await recordQuizResult(simState.lesson.id, outcome, score,
+        simState.hintsUsed, simState.wrongAnswers, resultEl);
+    }
   } else if (mode === 'teach') {
     // Teach mode: show full explanation automatically and record anonymous progress
     recordTeachProgress(simState.lesson.id, opt.correct);
