@@ -1196,8 +1196,8 @@ export async function openMyResults() {
     // Group by lesson
     const byLesson = {};
     results.forEach(r => {
-      if (!byLesson[r.lessonId]) byLesson[r.lessonId] = [];
-      byLesson[r.lessonId].push(r);
+      if (!byLesson[r.lesson_id]) byLesson[r.lesson_id] = [];
+      byLesson[r.lesson_id].push(r);
     });
     
     // Render results
@@ -1207,7 +1207,7 @@ export async function openMyResults() {
       
       const attemptsHtml = attempts.map((r, i) => {
         const outcome = r.outcome === 'correct' ? '<span style="color:var(--healthy)">✓ Correct</span>' : '<span style="color:var(--critical)">✗ Incorrect</span>';
-        const date = new Date(r.recordedAt).toLocaleString();
+        const date = new Date(r.recorded_at).toLocaleString();
         return `<div style="font-size:12px;color:var(--muted);margin-bottom:4px">Attempt ${i+1}: ${outcome} · ${date}</div>`;
       }).join('');
       
