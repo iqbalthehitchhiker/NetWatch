@@ -2,12 +2,8 @@
  * tests/quiz-submit-behavior.test.js
  * Tests for submitDiagnosis() behavior in Quiz Mode regarding result saving.
  * 
- * These tests verify the guard condition: in quiz mode, recordResult is only
- * called when opt.correct is true. Incorrect answers increment wrongAnswers
- * but do not trigger API calls or display identity/score.
- *
- * The full integration behavior (incorrect + correct -> score 70) is verified
- * by tests/results-integration.test.js (Test 2).
+ * These tests call the real submitDiagnosis() function using _testSetSimState
+ * to inject a properly constructed simState.
  */
 
 /**
@@ -19,12 +15,12 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 vi.mock('../src/api.js', () => ({
   fetchStudentResults: vi.fn(),
   login: vi.fn(),
-  startAttempt: vi.fn(async () => ({ ok: true, allowed: true, attemptId: 'test-attempt-123' })),
-  recordResult: vi.fn(async () => ({ ok: true, bestScore: 85 })),
+  startAttempt: vi.fn(),
+  recordResult: vi.fn(),
   getResults: vi.fn(),
   loginInstructor: vi.fn(),
   adminReset: vi.fn(),
-  getAttemptCount: vi.fn(async () => ({ ok: true, attemptsUsed: 0, attemptLimit: 3, attemptsRemaining: 3 })),
+  getAttemptCount: vi.fn(),
   bulkCreateStudents: vi.fn(),
   getAllStudents: vi.fn(),
   deleteStudents: vi.fn(),
@@ -38,7 +34,7 @@ vi.mock('../src/auth.js', () => ({
   getStudentNPM: vi.fn(),
   getSessionToken: vi.fn(() => 'mock-token'),
   getCurrentMode: vi.fn(),
-  getStudentName: vi.fn(() => 'Test Student'),
+  getStudentName: vi.fn(),
   getCurrentRole: vi.fn(() => 'student'),
   getStudentDisplayName: vi.fn(() => 'Test S.'),
   setStudentSession: vi.fn(),
@@ -48,15 +44,17 @@ vi.mock('../src/auth.js', () => ({
   clearInstructorToken: vi.fn(),
 }));
 
-describe('submitDiagnosis() — Guard condition tests', () => {
+describe('submitDiagnosis() — Real function integration tests', () => {
   let mockApi, mockAuth;
+  let submitDiagnosis, pickDiagOption, _testSetSimState;
+  let createInitialState, LESSONS;
 
   beforeEach(async () => {
-    // Set up minimal DOM
+    // Set up DOM elements needed by submitDiagnosis, updateGlobalNav, and renderLogs
     document.body.innerHTML = `
       <div id="diag-result"></div>
       <button id="diag-submit-btn"></button>
-      <div id="log-list"></div>
+      <div id="log-box"></div>
       <div id="gnav-sim-ctx"></div>
       <div id="gnav-mode-teach"></div>
       <div id="gnav-mode-quiz"></div>
@@ -64,28 +62,28 @@ describe('submitDiagnosis() — Guard condition tests', () => {
       <div id="gnav-score-quiz"></div>
       <div id="gnav-auth-slot"></div>
       <div id="gnav-guest-links"></div>
-      <div id="gnav-profile" class="hidden"></div>
+      <div id="gnav-profile" class="hidden">
+        <span id="gnav-profile-name"></span>
+        <span id="gnav-role-badge"></span>
+        <div id="gnav-profile-meta"></div>
+        <span id="gnav-attempts"></span>
+        <button id="gnav-my-results-btn"></button>
+      </div>
       <div id="gnav-landing-nav"></div>
       <div id="sc-tally" class="hidden"></div>
     `;
 
-    global.window = { 
-      scrollTo: vi.fn(),
-      sessionStorage: {
-        getItem: vi.fn(() => null),
-        setItem: vi.fn(),
-        removeItem: vi.fn()
-      },
-      localStorage: {
-        getItem: vi.fn(),
-        setItem: vi.fn(),
-        removeItem: vi.fn(),
-        clear: vi.fn(),
-      },
-      addEventListener: vi.fn(),
+    global.sessionStorage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn()
     };
-    global.sessionStorage = global.window.sessionStorage;
-    global.localStorage = global.window.localStorage;
+    global.localStorage = {
+      getItem: vi.fn(),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+      clear: vi.fn(),
+    };
     global.alert = vi.fn();
 
     // Import mocked modules
@@ -95,84 +93,209 @@ describe('submitDiagnosis() — Guard condition tests', () => {
     // Reset all mocks
     vi.clearAllMocks();
 
-    // Import app module to ensure it's loaded with mocks
-    await import('../src/app.js');
+    // Mock recordResult to succeed
+    mockApi.recordResult.mockResolvedValue({
+      ok: true,
+      bestScore: 85
+    });
+
+    // Import engine for createInitialState and lessons
+    const engineModule = await import('../src/engine.js');
+    createInitialState = engineModule.createInitialState;
+    
+    const lessonsModule = await import('../src/lessons.js');
+    LESSONS = lessonsModule.LESSONS;
+
+    // Import app module and get functions
+    const appModule = await import('../src/app.js');
+    submitDiagnosis = appModule.submitDiagnosis;
+    pickDiagOption = appModule.pickDiagOption;
+    _testSetSimState = appModule._testSetSimState;
   });
 
-  it('a. quiz mode + npm present + incorrect answer: recordResult not called, no #diag-score-display', async () => {
-    // Test the guard condition for incorrect answers in quiz mode
-    // The code should NOT call recordResult when opt.correct is false
-    
+  it('a. Quiz mode, incorrect option: api.recordResult not called, no #diag-score-display, "Not quite" message shown, wrongAnswers is 1', async () => {
+    // Setup auth for quiz mode
     mockAuth.getCurrentMode.mockReturnValue('quiz');
     mockAuth.getStudentNPM.mockReturnValue('2200550001');
+    mockAuth.getStudentName.mockReturnValue('Test Student');
 
-    // The guard logic in submitDiagnosis is:
-    // if (mode === 'quiz' && npm) {
-    //   if (opt.correct) {
-    //     // show identity, score, call recordResult
-    //   }
-    // }
+    // Get a real lesson and create state
+    const lesson = LESSONS.find(l => l.id === 'ddos_edge');
+    const simState = createInitialState(lesson, 'internet', 'quiz');
     
-    // For incorrect answer (opt.correct = false), the inner block is skipped
+    // Find an incorrect option
+    const incorrectOption = lesson.options.find(o => !o.correct);
+    if (!incorrectOption) throw new Error('No incorrect option found in lesson');
+
+    // Inject state and set up DOM for diagnosis options
+    _testSetSimState(simState);
     
-    // Verify recordResult has not been called
+    // Add diagnosis option elements
+    const diagOptions = document.getElementById('diag-result').parentElement;
+    lesson.options.forEach(opt => {
+      const div = document.createElement('div');
+      div.className = 'diag-option';
+      div.dataset.id = opt.id;
+      diagOptions.appendChild(div);
+    });
+
+    // Pick incorrect option and submit
+    pickDiagOption(incorrectOption.id);
+    await submitDiagnosis();
+
+    // Verify recordResult was NOT called
     expect(mockApi.recordResult).not.toHaveBeenCalled();
-    
-    // Verify no #diag-score-display element exists (it's only created for correct answers)
+
+    // Verify no score display element exists
     expect(document.getElementById('diag-score-display')).toBeNull();
+
+    // Verify "Not quite" message is shown
+    const resultEl = document.getElementById('diag-result');
+    expect(resultEl.textContent).toContain('Not quite');
+
+    // Verify wrongAnswers was incremented
+    expect(simState.wrongAnswers).toBe(1);
   });
 
-  it('b. quiz mode: incorrect then correct pattern passes wrongAnswers=1 to recordResult', async () => {
-    // This test verifies the expected integration pattern:
-    // 1. Incorrect submission: wrongAnswers++, no API call
-    // 2. Correct submission: API called with wrongAnswers=1, outcome='correct'
-    
-    // The backend integration test (tests/results-integration.test.js, Test 2)
-    // verifies the full flow: outcome=correct + hints_used=1 + wrong_answers=1 -> score=70
-    
+  it('b. Quiz mode, incorrect then correct: recordResult called once with outcome=correct, hintsUsed=0, wrongAnswers=1', async () => {
+    // Setup auth for quiz mode
     mockAuth.getCurrentMode.mockReturnValue('quiz');
     mockAuth.getStudentNPM.mockReturnValue('2200550001');
+    mockAuth.getStudentName.mockReturnValue('Test Student');
 
-    // Verify the guard condition allows the call when correct
-    const mode = mockAuth.getCurrentMode();
-    const npm = mockAuth.getStudentNPM();
-    const optCorrect = true; // simulating opt.correct
+    // Get a real lesson and create state
+    const lesson = LESSONS.find(l => l.id === 'ddos_edge');
+    const simState = createInitialState(lesson, 'internet', 'quiz');
     
-    const shouldCallAPI = (mode === 'quiz' && !!npm && optCorrect);
-    expect(shouldCallAPI).toBe(true);
+    // Find incorrect and correct options
+    const incorrectOption = lesson.options.find(o => !o.correct);
+    const correctOption = lesson.options.find(o => o.correct);
+    if (!incorrectOption || !correctOption) {
+      throw new Error('Missing incorrect or correct option');
+    }
+
+    // Inject state and set up DOM for diagnosis options
+    _testSetSimState(simState);
     
-    // The guard should block when incorrect
-    const optIncorrect = false;
-    const shouldBlockAPI = (mode === 'quiz' && !!npm && optIncorrect);
-    expect(shouldBlockAPI).toBe(false);
+    // Add diagnosis option elements
+    const diagOptions = document.getElementById('diag-result').parentElement;
+    lesson.options.forEach(opt => {
+      const div = document.createElement('div');
+      div.className = 'diag-option';
+      div.dataset.id = opt.id;
+      diagOptions.appendChild(div);
+    });
+
+    // First: pick incorrect option and submit
+    pickDiagOption(incorrectOption.id);
+    await submitDiagnosis();
+
+    // Verify recordResult was NOT called after incorrect answer
+    expect(mockApi.recordResult).not.toHaveBeenCalled();
+    expect(simState.wrongAnswers).toBe(1);
+
+    // Second: pick correct option and submit
+    pickDiagOption(correctOption.id);
+    await submitDiagnosis();
+
+    // Verify recordResult was called exactly once
+    expect(mockApi.recordResult).toHaveBeenCalledTimes(1);
+
+    // Verify it was called with correct parameters
+    const call = mockApi.recordResult.mock.calls[0];
+    expect(call[0]).toBe('ddos_edge'); // lessonId
+    expect(call[1]).toBe('correct'); // outcome
+    expect(call[2]).toBe(0); // hintsUsed
+    expect(call[3]).toBe(1); // wrongAnswers
+    // Note: not asserting attemptId (call[4]) as it's private module state
   });
 
-  it('c. teach mode: recordResult never called, localStorage used instead', async () => {
-    // Test that teach mode does not trigger API calls
-    
-    mockAuth.getCurrentMode.mockReturnValue('teach');
-    mockAuth.getStudentNPM.mockReturnValue(null);
+  it('c. Quiz mode, correct option first: recordResult called once with wrongAnswers=0, "Score this attempt: 100 / 100" shown', async () => {
+    // Setup auth for quiz mode
+    mockAuth.getCurrentMode.mockReturnValue('quiz');
+    mockAuth.getStudentNPM.mockReturnValue('2200550001');
+    mockAuth.getStudentName.mockReturnValue('Test Student');
 
-    // The guard condition for recordResult:
-    // if (mode === 'quiz' && npm) { ... }
-    // 
-    // In teach mode, this guard fails and else if (mode === 'teach') is taken instead
+    // Get a real lesson and create state
+    const lesson = LESSONS.find(l => l.id === 'ddos_edge');
+    const simState = createInitialState(lesson, 'internet', 'quiz');
     
-    const mode = mockAuth.getCurrentMode();
-    const npm = mockAuth.getStudentNPM();
+    // Find correct option
+    const correctOption = lesson.options.find(o => o.correct);
+    if (!correctOption) throw new Error('No correct option found');
+
+    // Inject state and set up DOM for diagnosis options
+    _testSetSimState(simState);
     
-    const shouldCallAPI = (mode === 'quiz' && !!npm);
-    expect(shouldCallAPI).toBe(false);
+    // Add diagnosis option elements
+    const diagOptions = document.getElementById('diag-result').parentElement;
+    lesson.options.forEach(opt => {
+      const div = document.createElement('div');
+      div.className = 'diag-option';
+      div.dataset.id = opt.id;
+      diagOptions.appendChild(div);
+    });
+
+    // Pick correct option and submit
+    pickDiagOption(correctOption.id);
+    await submitDiagnosis();
+
+    // Verify recordResult was called once
+    expect(mockApi.recordResult).toHaveBeenCalledTimes(1);
+
+    // Verify it was called with wrongAnswers=0
+    const call = mockApi.recordResult.mock.calls[0];
+    expect(call[3]).toBe(0); // wrongAnswers
+
+    // Verify score display shows perfect score
+    const resultEl = document.getElementById('diag-result');
+    expect(resultEl.textContent).toContain('Score this attempt: 100 / 100');
+  });
+
+  it('d. Teach mode, any option: recordResult not called, localStorage.setItem called with key starting "nw_teach_"', async () => {
+    // Setup auth for teach mode
+    mockAuth.getCurrentMode.mockReturnValue('teach');
+    mockAuth.getStudentNPM.mockReturnValue(null); // No NPM in teach mode
+    mockAuth.getStudentName.mockReturnValue(null);
+
+    // Get a real lesson and create state
+    const lesson = LESSONS.find(l => l.id === 'ddos_edge');
+    const simState = createInitialState(lesson, 'internet', 'teach');
     
-    // Verify recordResult was not called
+    // Find any option (correct or incorrect doesn't matter in teach mode)
+    const anyOption = lesson.options[0];
+
+    // Inject state and set up DOM for diagnosis options
+    _testSetSimState(simState);
+    
+    // Add diagnosis option elements
+    const diagOptions = document.getElementById('diag-result').parentElement;
+    lesson.options.forEach(opt => {
+      const div = document.createElement('div');
+      div.className = 'diag-option';
+      div.dataset.id = opt.id;
+      diagOptions.appendChild(div);
+    });
+
+    // Clear localStorage mock
+    global.localStorage.setItem.mockClear();
+
+    // Pick option and submit
+    pickDiagOption(anyOption.id);
+    await submitDiagnosis();
+
+    // Verify recordResult was NOT called
     expect(mockApi.recordResult).not.toHaveBeenCalled();
-    
-    // In teach mode, recordTeachProgress uses localStorage instead
-    // (verified by localStorage.setItem calls with 'nw_teach_' prefix)
+
+    // Verify localStorage.setItem was called with teach mode key
+    expect(global.localStorage.setItem).toHaveBeenCalled();
+    const setItemCalls = global.localStorage.setItem.mock.calls;
+    const teachCall = setItemCalls.find(call => call[0].startsWith('nw_teach_'));
+    expect(teachCall).toBeTruthy();
+    expect(teachCall[0]).toBe('nw_teach_ddos_edge');
   });
 
   afterEach(() => {
-    delete global.window;
     delete global.sessionStorage;
     delete global.localStorage;
     delete global.alert;

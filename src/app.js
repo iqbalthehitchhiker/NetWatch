@@ -1894,6 +1894,9 @@ export function pickDiagOption(id) {
   });
 }
 
+// Test-only seam for injecting simState in unit tests
+export function _testSetSimState(state) { simState = state; }
+
 export async function submitDiagnosis() {
   if (!simState.diagSelected) { alert('Pick an option first.'); return; }
   const opt      = simState.lesson.options.find(o => o.id === simState.diagSelected);
