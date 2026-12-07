@@ -4210,7 +4210,7 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
 
 .lb-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
 .lb-title { margin:0; }
-.lb-controls { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
+.lb-filters { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
 .lb-label { display:flex; flex-direction:column; gap:4px; font-size:12px; }
 .lb-me { margin-bottom:12px; font-size:13px; }
 .lb-status { min-height:20px; margin-bottom:8px; font-size:13px; }
