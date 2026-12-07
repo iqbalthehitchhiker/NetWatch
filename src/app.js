@@ -499,12 +499,38 @@ async function _loadLeaderboard() {
   });
 }
 
-function _syncLbChips() {
-  const sel = document.getElementById('lb-lesson');
+function _syncLbControls() {
+  const lessonSel = document.getElementById('lb-lesson');
+  const sortSel = document.getElementById('lb-sort');
+  const note = document.getElementById('lb-note');
+  
+  // Sync lesson chips
   const chips = document.querySelectorAll('.lb-chip');
   chips.forEach(chip => {
-    chip.setAttribute('aria-pressed', chip.dataset.lesson === sel.value ? 'true' : 'false');
+    chip.setAttribute('aria-pressed', chip.dataset.lesson === lessonSel.value ? 'true' : 'false');
   });
+  
+  // Sync sort toggle
+  const toggleBtns = document.querySelectorAll('.lb-seg-btn');
+  toggleBtns.forEach(btn => {
+    btn.setAttribute('aria-pressed', btn.dataset.sort === sortSel.value ? 'true' : 'false');
+  });
+  
+  // Update note text
+  const lesson = lessonSel.value;
+  const sort = sortSel.value;
+  const overall = lesson === 'overall';
+  const suffix = ' If fewer than 10 students have a result, all of them are shown.';
+  
+  if (overall && sort === 'score') {
+    note.textContent = 'Top 10 by total score. Each lesson counts a student\'s best attempt. Ties are broken by the shorter total time.' + suffix;
+  } else if (overall && sort === 'speed') {
+    note.textContent = 'The same top 10 by total score, re-ordered by lessons completed, then total time.' + suffix;
+  } else if (!overall && sort === 'score') {
+    note.textContent = 'Top 10 by best score for this lesson. Ties are broken by the faster time.' + suffix;
+  } else {
+    note.textContent = 'The same top 10 by best score, re-ordered by time. This is not a list of the fastest students overall.' + suffix;
+  }
 }
 
 function _showLeaderboard() {
@@ -532,16 +558,40 @@ function _showLeaderboard() {
       chip.addEventListener('click', () => {
         sel.value = chip.dataset.lesson;
         sel.dispatchEvent(new Event('change'));
-        _syncLbChips();
+        _syncLbControls();
       });
       chipsContainer.appendChild(chip);
     });
     
+    // Build sort toggle from options
+    const sortSel = document.getElementById('lb-sort');
+    const toggleContainer = document.getElementById('lb-sort-seg');
+    const sortOptions = sortSel.querySelectorAll('option');
+    sortOptions.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lb-seg-btn';
+      btn.dataset.sort = opt.value;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = opt.textContent;
+      btn.addEventListener('click', () => {
+        sortSel.value = btn.dataset.sort;
+        sortSel.dispatchEvent(new Event('change'));
+        _syncLbControls();
+      });
+      toggleContainer.appendChild(btn);
+    });
+    
     sel.addEventListener('change', _loadLeaderboard);
-    document.getElementById('lb-sort').addEventListener('change', _loadLeaderboard);
+    sortSel.addEventListener('change', _loadLeaderboard);
+    
+    // Extra listeners to sync controls on any change
+    sel.addEventListener('change', _syncLbControls);
+    sortSel.addEventListener('change', _syncLbControls);
+    
     _lbReady = true;
   }
-  _syncLbChips();
+  _syncLbControls();
   document.getElementById('lb-my-name').textContent = getStudentDisplayName() || 'your default name';
   document.getElementById('screen-leaderboard').classList.remove('hidden');
   _markAssessmentsTab(true);

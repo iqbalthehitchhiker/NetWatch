@@ -709,14 +709,9 @@
     </div>
     <div class="lb-filters">
       <div class="lb-field"><span class="lb-label-text" id="lb-lesson-label">Lesson</span><div id="lb-lesson-chips" class="lb-chips" role="group" aria-labelledby="lb-lesson-label"></div><select id="lb-lesson" class="login-input" hidden aria-hidden="true" tabindex="-1"></select></div>
-      <label class="lb-label">Rank by
-        <select id="lb-sort" class="login-input">
-          <option value="score">Best score</option>
-          <option value="speed">Fastest time</option>
-        </select>
-      </label>
+      <div class="lb-field"><span class="lb-label-text" id="lb-sort-label">Rank by</span><div id="lb-sort-seg" class="lb-seg" role="group" aria-labelledby="lb-sort-label"></div><select id="lb-sort" class="login-input" hidden aria-hidden="true" tabindex="-1"><option value="score">Best score</option><option value="speed">Fastest time</option></select></div>
     </div>
-    <p class="lb-note">Shows the top 10 by best score. If fewer than 10 students have a result, all of them are shown.</p>
+    <p class="lb-note" id="lb-note">Shows the top 10 by best score. If fewer than 10 students have a result, all of them are shown.</p>
     <div class="lb-me">You appear as <strong id="lb-my-name"></strong>
       <button class="btn btn-ghost" onclick="openDisplayNameModal()">Change</button>
     </div>

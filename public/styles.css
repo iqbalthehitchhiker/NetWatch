@@ -4208,8 +4208,31 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
    LEADERBOARD
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* Outer background: mint fills entire screen */
+#screen-leaderboard {
+  background: #8AD5C4;
+  min-height: 100vh;
+}
+
 .lb-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
-.lb-title { margin:0; }
+.lb-title { 
+  margin:0; 
+  position: relative;
+  display: inline-block;
+}
+
+/* Decorative underline under title */
+.lb-title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -8px;
+  width: 48px;
+  height: 3px;
+  background: linear-gradient(90deg, #E39C10 0%, #DF6717 100%);
+  border-radius: 2px;
+}
+
 .lb-filters { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
 .lb-label { display:flex; flex-direction:column; gap:4px; font-size:12px; }
 .lb-field { display:flex; flex-direction:column; gap:8px; }
@@ -4221,7 +4244,7 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
   font-weight:500;
   color:var(--text);
   background:var(--panel);
-  border:1px solid var(--border);
+  border:1px solid rgba(235,239,239,.45);
   border-radius:18px;
   padding:8px 16px;
   min-height:36px;
@@ -4230,29 +4253,72 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
   white-space:nowrap;
 }
 .lb-chip:hover {
-  border-color:var(--accent);
+  border-color:#E39C10;
   background:var(--cyan-dim);
 }
 .lb-chip:focus-visible {
-  outline:2px solid var(--accent);
+  outline:2px solid #EBEFEF;
   outline-offset:2px;
 }
 .lb-chip[aria-pressed="true"] {
-  background:var(--accent);
-  color:var(--btn-on-accent);
-  border-color:var(--accent);
+  background:#E39C10;
+  color:#101723;
+  border-color:#E39C10;
   font-weight:600;
 }
-/* Dark theme: use darker blue for better contrast */
-:root.theme-dark .lb-chip[aria-pressed="true"] {
-  background:#1d4ed8;
-  border-color:#1d4ed8;
+
+/* Segmented toggle for sort */
+.lb-seg {
+  display: inline-flex;
+  border: 1px solid rgba(235,239,239,.45);
+  background: var(--panel);
+  border-radius: 18px;
+  overflow: hidden;
 }
+.lb-seg-btn {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  padding: 8px 18px;
+  min-height: 36px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.lb-seg-btn:hover {
+  background: var(--cyan-dim);
+}
+.lb-seg-btn:focus-visible {
+  outline: 2px solid #EBEFEF;
+  outline-offset: -2px;
+}
+.lb-seg-btn[data-sort="score"][aria-pressed="true"] {
+  background: #E39C10;
+  color: #101723;
+  font-weight: 600;
+}
+.lb-seg-btn[data-sort="speed"][aria-pressed="true"] {
+  background: #DF6717;
+  color: #101723;
+  font-weight: 600;
+}
+
+.lb-note { font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:12px; }
 .lb-me { margin-bottom:12px; font-size:13px; }
 .lb-status { min-height:20px; margin-bottom:8px; font-size:13px; }
 .lb-table-wrap { overflow-x:auto; }
 .lb-table { width:100%; border-collapse:collapse; font-size:13px; }
-.lb-table th, .lb-table td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border, rgba(128,128,128,.25)); }
+.lb-table th, .lb-table td { text-align:left; padding:8px 10px; border-bottom:1px solid #2E3A44; }
+.lb-table th { color:rgba(235,239,239,.70); }
+.lb-table tbody tr { background:#181F2C; }
+.lb-table td { color:#EBEFEF; }
+.lb-table td:nth-child(3) { 
+  font-family:var(--font-mono); 
+  color:#E39C10;
+}
 .lb-table td:nth-child(n+3) { font-family:var(--font-mono); }
 /* Rank badges for top 3 */
 .lb-rank {
@@ -4267,15 +4333,27 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
   font-size: 12px;
   font-family: var(--font-sans);
 }
-.lb-rank-1 { background: #b45309; color: #ffffff; }
-.lb-rank-2 { background: #71717a; color: #ffffff; }
-.lb-rank-3 { background: #92400e; color: #ffffff; }
+.lb-rank-1 { background: #E39C10; color: #101723; }
+.lb-rank-2 { background: #B8C4C8; color: #101723; }
+.lb-rank-3 { background: #DF6717; color: #101723; }
 
 #screen-leaderboard .select-container {
+  --bg:#101723;
+  --panel:#181F2C;
+  --border:#2E3A44;
+  --text:#EBEFEF;
+  --muted:rgba(235,239,239,.70);
+  --accent:#E39C10;
+  --btn-on-accent:#101723;
+  --cyan-dim:rgba(227,156,16,.14);
+  
   display: block;
   max-width: 880px;
-  margin: 0 auto;
+  margin: clamp(12px,3vw,32px) auto;
   padding: 40px clamp(20px, 5vw, 48px) 80px;
+  background: #101723;
+  border: 1px solid #2E3A44;
+  border-radius: 16px;
 }
 
 /* ─── SNAPSHOT HOVER INTERACTIONS (delete this block to remove the feature) ─── */
