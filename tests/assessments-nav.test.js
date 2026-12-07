@@ -179,6 +179,9 @@ describe('Assessments navigation', () => {
     const scoreBtn = document.querySelector('.lb-seg-btn[data-sort="score"]');
     const speedBtn = document.querySelector('.lb-seg-btn[data-sort="speed"]');
     
+    // Clear previous calls from openAssessments
+    api.fetchLeaderboard.mockClear();
+    
     // overall + score (default state)
     lessonSel.value = 'overall';
     lessonSel.dispatchEvent(new Event('change'));
@@ -191,16 +194,22 @@ describe('Assessments navigation', () => {
     expect(note.textContent).toContain('lessons completed, then total time');
     
     // lesson + score
-    lessonSel.value = 'm1-basics';
+    api.fetchLeaderboard.mockClear();
+    lessonSel.value = 'ddos_edge';
     lessonSel.dispatchEvent(new Event('change'));
     scoreBtn.click();
     await vi.waitFor(() => expect(note.textContent).toContain('best score for this lesson'));
     expect(note.textContent).toContain('Ties are broken by the faster time');
+    expect(lessonSel.value).toBe('ddos_edge');
+    expect(api.fetchLeaderboard).toHaveBeenLastCalledWith({ lesson: 'ddos_edge', sort: 'score' });
     
     // lesson + speed
+    api.fetchLeaderboard.mockClear();
     speedBtn.click();
     await vi.waitFor(() => expect(note.textContent).toContain('The same top 10 by best score'));
     expect(note.textContent).toContain('not a list of the fastest students overall');
+    expect(lessonSel.value).toBe('ddos_edge');
+    expect(api.fetchLeaderboard).toHaveBeenLastCalledWith({ lesson: 'ddos_edge', sort: 'speed' });
   });
 
   it('closing and reopening the tab keeps the selection and the note', async () => {
