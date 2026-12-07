@@ -499,9 +499,18 @@ async function _loadLeaderboard() {
   });
 }
 
+function _syncLbChips() {
+  const sel = document.getElementById('lb-lesson');
+  const chips = document.querySelectorAll('.lb-chip');
+  chips.forEach(chip => {
+    chip.setAttribute('aria-pressed', chip.dataset.lesson === sel.value ? 'true' : 'false');
+  });
+}
+
 function _showLeaderboard() {
   if (!_lbReady) {
     const sel = document.getElementById('lb-lesson');
+    const chipsContainer = document.getElementById('lb-lesson-chips');
     const all = document.createElement('option');
     all.value = 'overall'; all.textContent = 'Overall';
     sel.appendChild(all);
@@ -510,10 +519,29 @@ function _showLeaderboard() {
       o.value = l.id; o.textContent = l.title;
       sel.appendChild(o);
     });
+    
+    // Build chips from options
+    const options = sel.querySelectorAll('option');
+    options.forEach(opt => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'lb-chip';
+      chip.dataset.lesson = opt.value;
+      chip.setAttribute('aria-pressed', 'false');
+      chip.textContent = opt.textContent;
+      chip.addEventListener('click', () => {
+        sel.value = chip.dataset.lesson;
+        sel.dispatchEvent(new Event('change'));
+        _syncLbChips();
+      });
+      chipsContainer.appendChild(chip);
+    });
+    
     sel.addEventListener('change', _loadLeaderboard);
     document.getElementById('lb-sort').addEventListener('change', _loadLeaderboard);
     _lbReady = true;
   }
+  _syncLbChips();
   document.getElementById('lb-my-name').textContent = getStudentDisplayName() || 'your default name';
   document.getElementById('screen-leaderboard').classList.remove('hidden');
   _markAssessmentsTab(true);
