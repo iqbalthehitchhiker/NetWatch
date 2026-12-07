@@ -447,6 +447,30 @@ function _lbRankCell(tr, rank) {
   tr.appendChild(td);
 }
 
+function _lbProgressCell(tr, done, total) {
+  const td = document.createElement('td');
+  const container = document.createElement('div');
+  container.className = 'lb-progress';
+  
+  const text = document.createElement('div');
+  text.textContent = `${done} of ${total}`;
+  container.appendChild(text);
+  
+  const track = document.createElement('div');
+  track.className = 'lb-progress-track';
+  track.setAttribute('aria-hidden', 'true');
+  
+  const fill = document.createElement('div');
+  fill.className = 'lb-progress-fill';
+  const percentage = Math.min(100, Math.max(0, Math.round(100 * done / total)));
+  fill.style.width = percentage + '%';
+  
+  track.appendChild(fill);
+  container.appendChild(track);
+  td.appendChild(container);
+  tr.appendChild(td);
+}
+
 function _lbCell(tr, text, cls) {
   const td = document.createElement('td');
   td.textContent = String(text);
@@ -460,7 +484,7 @@ function _lbHeader(overall) {
   const tr = document.createElement('tr');
   const cols = overall
     ? ['Rank', 'Name', 'Total score', 'Lessons', 'Avg', 'Total time']
-    : ['Rank', 'Name', 'Score', 'Time'];
+    : ['Rank', 'Name', 'Score', 'Time to diagnose'];
   cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; tr.appendChild(th); });
   thead.appendChild(tr);
 }
@@ -493,8 +517,12 @@ async function _loadLeaderboard() {
     _lbRankCell(tr, r.rank);
     _lbCell(tr, r.displayName);
     _lbCell(tr, r.score);
-    if (overall) { _lbCell(tr, r.lessonsDone); _lbCell(tr, r.avgScore); }
-    _lbCell(tr, _fmtDuration(r.durationSeconds));
+    if (overall) {
+      _lbProgressCell(tr, r.lessonsDone, LESSONS.length);
+      const avgText = Number.isFinite(r.avgScore) ? Number(r.avgScore).toFixed(1) : '-';
+      _lbCell(tr, avgText);
+    }
+    _lbCell(tr, _fmtDuration(r.durationSeconds), 'lb-time');
     tbody.appendChild(tr);
   });
 }

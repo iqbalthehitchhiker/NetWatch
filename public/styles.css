@@ -4320,6 +4320,39 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
   color:#E39C10;
 }
 .lb-table td:nth-child(n+3) { font-family:var(--font-mono); }
+
+/* Progress cell */
+.lb-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 96px;
+}
+.lb-progress-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #2E3A44;
+  min-width: 96px;
+  overflow: hidden;
+}
+.lb-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #E39C10, #DF6717);
+  transition: width 0.3s ease;
+}
+
+/* Time column */
+.lb-time {
+  color: #DF6717;
+}
+
+/* Footnote */
+.lb-foot {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+
 /* Rank badges for top 3 */
 .lb-rank {
   display: inline-flex;
@@ -4347,6 +4380,7 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
   --btn-on-accent:#101723;
   --cyan-dim:rgba(227,156,16,.14);
   
+  color: var(--text);
   display: block;
   max-width: 880px;
   margin: clamp(12px,3vw,32px) auto;
