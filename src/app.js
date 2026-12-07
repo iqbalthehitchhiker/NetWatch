@@ -2570,6 +2570,7 @@ function displayBulkResults(results) {
     html += '<div style="background:var(--green-dim);border:1px solid var(--healthy);border-radius:6px;padding:20px;margin-bottom:16px">';
     html += '<div style="font-size:14px;font-weight:700;color:var(--healthy);margin-bottom:12px;font-family:var(--font-mono)">✓ Created ' + created.length + ' student(s)</div>';
     html += '<div style="font-size:12px;color:var(--text);margin-bottom:12px;line-height:1.6">⚠ <strong>Save these passwords now</strong> — they will not be shown again.</div>';
+    html += '<button id="bulk-copy-all" class="btn btn-ghost" style="margin-bottom:12px">Copy all (NPM, name, password)</button>';
     html += '<table class="device-table" style="width:100%"><thead><tr><th>NPM</th><th>Name</th><th>Password</th><th></th></tr></thead><tbody>';
     
     created.forEach(s => {
@@ -2577,7 +2578,7 @@ function displayBulkResults(results) {
         <td style="font-family:var(--font-mono);color:var(--accent)">${s.npm}</td>
         <td>${s.name}</td>
         <td style="font-family:var(--font-mono);font-weight:700;color:var(--text);background:var(--panel2);padding:8px;border-radius:4px">${s.password}</td>
-        <td><button class="btn btn-ghost" onclick="copyToClipboard('${s.password}')" style="font-size:10px;padding:4px 8px">Copy</button></td>
+        <td><button class="btn btn-ghost" onclick="copyToClipboard('${s.password}', this)" style="font-size:10px;padding:4px 8px">Copy</button></td>
       </tr>`;
     });
     
@@ -2610,31 +2611,69 @@ function displayBulkResults(results) {
 
   container.innerHTML = html;
   container.style.display = 'block';
+  
+  // Attach "Copy all" button handler
+  if (created.length > 0) {
+    const copyAllBtn = document.getElementById('bulk-copy-all');
+    if (copyAllBtn) {
+      // Build tab-separated text
+      const lines = ['NPM\tName\tPassword'];
+      created.forEach(s => {
+        lines.push(`${s.npm}\t${s.name}\t${s.password}`);
+      });
+      const text = lines.join('\n');
+      
+      copyAllBtn.addEventListener('click', () => {
+        copyToClipboard(text, copyAllBtn);
+      });
+    }
+  }
 }
 
 /**
  * Copy text to clipboard.
+ * @param {string} text - Text to copy
+ * @param {HTMLElement} [btn] - Optional button element for visual feedback
  */
-export function copyToClipboard(text) {
+export function copyToClipboard(text, btn) {
   if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(() => {
       // Visual feedback
-      const btn = event.target;
-      const orig = btn.textContent;
-      btn.textContent = '✓ Copied';
-      setTimeout(() => { btn.textContent = orig; }, 1500);
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied';
+        setTimeout(() => { btn.textContent = orig; }, 1500);
+      }
     }).catch(() => {
-      alert('Failed to copy to clipboard');
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = 'Copy failed';
+        setTimeout(() => { btn.textContent = orig; }, 2000);
+      }
     });
   } else {
-    // Fallback for older browsers
+    // Fallback for older browsers or non-HTTPS contexts
     const el = document.createElement('textarea');
     el.value = text;
+    el.style.position = 'fixed';
+    el.style.left = '-9999px';
+    el.readOnly = true;
     document.body.appendChild(el);
+    el.focus();
     el.select();
-    document.execCommand('copy');
+    const success = document.execCommand('copy');
     document.body.removeChild(el);
-    alert('Copied to clipboard');
+    
+    if (btn) {
+      const orig = btn.textContent;
+      if (success) {
+        btn.textContent = '✓ Copied';
+        setTimeout(() => { btn.textContent = orig; }, 1500);
+      } else {
+        btn.textContent = 'Copy failed';
+        setTimeout(() => { btn.textContent = orig; }, 2000);
+      }
+    }
   }
 }
 

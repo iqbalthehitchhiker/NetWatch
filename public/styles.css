@@ -4208,9 +4208,9 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
    LEADERBOARD
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* Outer background: mint fills entire screen */
+/* Outer background: matches other screens, dynamic with theme */
 #screen-leaderboard {
-  background: #8AD5C4;
+  background: var(--bg);
   min-height: 100vh;
 }
 
@@ -4342,7 +4342,7 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
 }
 
 /* Time column */
-.lb-time {
+.lb-table td.lb-time {
   color: #DF6717;
 }
 
