@@ -4219,6 +4219,13 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
 .lb-table th, .lb-table td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border, rgba(128,128,128,.25)); }
 .lb-table td:nth-child(n+3) { font-family:var(--font-mono); }
 
+#screen-leaderboard .select-container {
+  display: block;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 40px clamp(20px, 5vw, 48px) 80px;
+}
+
 /* ─── SNAPSHOT HOVER INTERACTIONS (delete this block to remove the feature) ─── */
 
 [data-snap] { --snap-glow: var(--lp-cyan-decoration); }
