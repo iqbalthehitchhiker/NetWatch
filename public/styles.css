@@ -4218,6 +4218,22 @@ body.quiz-mode .topo-node:hover circle  { stroke: inherit !important; }
 .lb-table { width:100%; border-collapse:collapse; font-size:13px; }
 .lb-table th, .lb-table td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border, rgba(128,128,128,.25)); }
 .lb-table td:nth-child(n+3) { font-family:var(--font-mono); }
+/* Rank badges for top 3 */
+.lb-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 12px;
+  font-family: var(--font-sans);
+}
+.lb-rank-1 { background: #b45309; color: #ffffff; }
+.lb-rank-2 { background: #71717a; color: #ffffff; }
+.lb-rank-3 { background: #92400e; color: #ffffff; }
 
 #screen-leaderboard .select-container {
   display: block;

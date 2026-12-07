@@ -434,6 +434,19 @@ function _fmtDuration(s) {
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
 
+function _lbRankCell(tr, rank) {
+  const td = document.createElement('td');
+  if (rank >= 1 && rank <= 3) {
+    const span = document.createElement('span');
+    span.className = `lb-rank lb-rank-${rank}`;
+    span.textContent = String(rank);
+    td.appendChild(span);
+  } else {
+    td.textContent = String(rank);
+  }
+  tr.appendChild(td);
+}
+
 function _lbCell(tr, text, cls) {
   const td = document.createElement('td');
   td.textContent = String(text);
@@ -477,7 +490,7 @@ async function _loadLeaderboard() {
   status.textContent = '';
   res.rows.forEach(r => {
     const tr = document.createElement('tr');
-    _lbCell(tr, r.rank);
+    _lbRankCell(tr, r.rank);
     _lbCell(tr, r.displayName);
     _lbCell(tr, r.score);
     if (overall) { _lbCell(tr, r.lessonsDone); _lbCell(tr, r.avgScore); }
